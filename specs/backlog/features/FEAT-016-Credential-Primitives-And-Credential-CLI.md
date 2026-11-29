@@ -81,7 +81,7 @@ Implement the credential building blocks every authentication path relies on —
 
 ## Data Flow
 
-Operator runs `python -m backend.cli create-api-key --name edgewood-gateway --device D01` → settings validated → key generated → SHA-256 computed → `api_keys` row inserted and `api_key.created` audit row written in one transaction → commit → plaintext printed once. `create-user` → password read via `getpass`/stdin → policy check → argon2id hash → `users` insert + `user.created` audit → commit.
+Operator runs `python -m backend.cli create-api-key --name demo-gateway --device D01` → settings validated → key generated → SHA-256 computed → `api_keys` row inserted and `api_key.created` audit row written in one transaction → commit → plaintext printed once. `create-user` → password read via `getpass`/stdin → policy check → argon2id hash → `users` insert + `user.created` audit → commit.
 
 ## Dependencies
 
