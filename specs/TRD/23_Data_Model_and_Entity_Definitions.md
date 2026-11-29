@@ -159,7 +159,7 @@ Credential for devices/ingest (`X-API-Key`). Written by admin CLI. Read by the a
 | Attribute | Type | Null | Meaning and allowed values | Source / set by |
 |---|---|---|---|---|
 | `id` | uuid | no | Surrogate key | gen_random_uuid() |
-| `name` | text | no | Human label (e.g. `test-ingest`, `edgewood-gateway`) | Admin CLI |
+| `name` | text | no | Human label (e.g. `test-ingest`, `demo-gateway`) | Admin CLI |
 | `key_hash` | text | no | SHA-256 hex of the secret key; secret shown once at creation | Admin CLI (TRD 12) |
 | `scopes` | text[] | no | Subset of {`ingest:write`, `pipeline:run`} (pipeline:run for the scheduled nightly trigger, contract R18) | Admin CLI |
 | `device_id` | uuid | yes | Optional binding: key may only submit records for this device (TRD 10) | Admin CLI |
