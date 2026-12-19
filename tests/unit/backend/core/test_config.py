@@ -33,7 +33,7 @@ def prod(**overrides: object) -> dict[str, object]:
         "database_readonly_url": None,
         "jwt_secret": PROD_SECRET,
         "pipeline_profile": "production",
-        "cors_origins": "https://echowell-und.netlify.app",
+        "cors_origins": "https://echowell-prod.netlify.app",
         "facility_name": "Demo Facility",
     }
     values.update(overrides)

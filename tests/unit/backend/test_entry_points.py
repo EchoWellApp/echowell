@@ -24,7 +24,7 @@ def test_nightly_run_refuses_test_profile_in_production() -> None:
         "APP_ENV": "production",
         "PIPELINE_PROFILE": "test_v0_1",
         "DATABASE_URL": "postgresql://app:pw-1@db.example.org/echowell?sslmode=require",
-        "CORS_ORIGINS": "https://echowell-und.netlify.app",
+        "CORS_ORIGINS": "https://echowell-prod.netlify.app",
         "FACILITY_NAME": "Demo Facility",
     }
     result = subprocess.run(  # noqa: S603 - fixed interpreter and arguments

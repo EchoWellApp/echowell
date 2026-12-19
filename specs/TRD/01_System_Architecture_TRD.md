@@ -347,7 +347,7 @@ flowchart LR
         SF["Netlify site 'echowell-cwfg'"] --> SB["Render staging web service<br/>+ nightly cron job (ohio, US East)"] --> SP[("Neon database branch 'staging'<br/>aws-us-east-1")]
     end
     subgraph Production
-        PF["Netlify site 'echowell-und'"] --> PB["Render production web service<br/>+ nightly cron job"] --> PP[("Neon database branch 'main'")]
+        PF["Netlify site 'echowell-prod'"] --> PB["Render production web service<br/>+ nightly cron job"] --> PP[("Neon database branch 'main'")]
     end
     GH["GitHub main branch"] -->|every merge, GitHub integrations| SF & SB
     REL["deploy-production.yml<br/>manual, approved release"] -->|chosen main commit| PF & PB

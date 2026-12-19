@@ -61,7 +61,7 @@ the AWS target.
 | `DATABASE_URL` | Runtime DB connection (role `echowell_app`; Neon pooled endpoint) | Yes | — | `postgresql+psycopg://echowell_app:****@ep-xyz-pooler.us-east-1.aws.neon.tech/echowell?sslmode=require` | all | Yes | scheme `postgres`, `postgresql`, `postgresql+psycopg` (normalised to `postgresql+psycopg`); must contain `sslmode=require` (or `verify-full`) when APP_ENV is `staging` or `production` |
 | `JWT_SECRET` | HS256 signing key for access tokens | Yes | — | 64 characters from `openssl rand -base64 48` (TRD 24 D-161) | all | Yes | ≥ 32 bytes; in `staging`/`production` must not equal any value present in a committed template and must contain ≥ 16 distinct characters |
 | `JWT_EXPIRES_MINUTES` | Access token lifetime | No | `60` | `60` | all | No | integer 5–1440 |
-| `CORS_ORIGINS` | Allowed browser origins, comma-separated | Yes in staging/production | `http://localhost:3000,http://localhost:3001` (local/test only) | `https://echowell-und.netlify.app` | all | No | each item a valid origin without path; `*` forbidden; `http://` allowed only for `localhost` origins and only when APP_ENV is `local` or `test` |
+| `CORS_ORIGINS` | Allowed browser origins, comma-separated | Yes in staging/production | `http://localhost:3000,http://localhost:3001` (local/test only) | `https://echowell-prod.netlify.app` | all | No | each item a valid origin without path; `*` forbidden; `http://` allowed only for `localhost` origins and only when APP_ENV is `local` or `test` |
 | `FACILITY_NAME` | Name used only by `backend.cli bootstrap`/`seed` to create the `facilities` row; the app bar facility line ("<name>, Assisted living", TRD 11 UX-011) shows `facilities.name` via `meta.facility_name` | Yes in staging/production | `Demo Facility` | `Demo Facility` | all | No | 1–80 chars; must not contain `Edge4Care` (RSK-10) |
 | `FACILITY_TZ` | Facility IANA time zone (bootstrap facility row, nightly job hour check) | No | `America/Chicago` | `America/Chicago` | all | No | valid `zoneinfo.ZoneInfo` key |
 | `PIPELINE_PROFILE` | Name of `config_parameters` profile used by pipeline runs | No | `production` | `test_v0_1` | all | No | one of `production`, `test_v0_1`; `test_v0_1` refused when APP_ENV=`production` |
@@ -194,7 +194,7 @@ DATABASE_MIGRATION_URL=            # secret: Neon direct URL, role echowell_migr
 DATABASE_READONLY_URL=             # secret: Neon pooled URL, role echowell_readonly, sslmode=require; staging only (test_v0_1); must be empty in production (TRD 12 SEC-116)
 JWT_SECRET=                        # secret: openssl rand -base64 48 (different per environment)
 JWT_EXPIRES_MINUTES=60
-CORS_ORIGINS=                      # e.g. https://echowell-und.netlify.app (staging: https://echowell-cwfg.netlify.app)
+CORS_ORIGINS=                      # e.g. https://echowell-prod.netlify.app (staging: https://echowell-cwfg.netlify.app)
 CORS_ORIGIN_REGEX=                 # staging only: ^https://deploy-preview-\d+--echowell-cwfg\.netlify\.app$ ; empty in production
 FACILITY_NAME=Demo Facility
 FACILITY_TZ=America/Chicago
@@ -228,7 +228,7 @@ NEXT_PUBLIC_APP_ENV=production
 | DATABASE_READONLY_URL | Compose `db`, `echowell_readonly_login` | CI service, `echowell_readonly_login` | Neon `staging` pooled, readonly role | not set (SEC-116) | not set (SEC-116) |
 | DATABASE_MIGRATION_URL | Compose `db`, `echowell_migrator_login` | CI service, `echowell_migrator_login` | Neon `staging` direct, migrator role | Neon `main` direct, migrator role | RDS, migrator role (Secrets Manager) |
 | JWT_SECRET | local-dev-only value | generated per run | unique secret | unique secret | unique secret (Secrets Manager) |
-| CORS_ORIGINS | `http://localhost:3000,http://localhost:3001` | `http://localhost:3000` | `https://echowell-cwfg.netlify.app` | `https://echowell-und.netlify.app` | Amplify production domain |
+| CORS_ORIGINS | `http://localhost:3000,http://localhost:3001` | `http://localhost:3000` | `https://echowell-cwfg.netlify.app` | `https://echowell-prod.netlify.app` | Amplify production domain |
 | CORS_ORIGIN_REGEX | empty | empty | deploy-preview regex | empty | empty |
 | FACILITY_NAME | `Demo Facility` | `Demo Facility` | `Demo Facility` | `Demo Facility` | `Demo Facility` |
 | FACILITY_TZ | `America/Chicago` | `America/Chicago` | `America/Chicago` | `America/Chicago` | `America/Chicago` |

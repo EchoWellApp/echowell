@@ -188,7 +188,7 @@ If a reviewer request appears, the reviewer rejects it and the case is recorded 
 | 1 | Record production health `version`, `git ls-remote --tags origin` and the Releases list before a merge | Baseline recorded |
 | 2 | After the merge, `gh run list --workflow deploy-production.yml --event push` | Empty: the workflow has no push trigger |
 | 3 | Repeat step 1 readings | `version`, tags and Releases unchanged |
-| 4 | Netlify production site `echowell-und` deploy list | No new deploy (builds stopped) |
+| 4 | Netlify production site `echowell-prod` deploy list | No new deploy (builds stopped) |
 
 ### TC-086-15 Manual authenticated check is recorded in the GitHub Release notes
 

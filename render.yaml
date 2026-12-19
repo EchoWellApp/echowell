@@ -105,7 +105,7 @@ services:
       - { key: DATABASE_MIGRATION_URL, sync: false } # web service only (SEC-111): Neon direct, migrator
       - { key: JWT_SECRET, sync: false }
       - { key: JWT_EXPIRES_MINUTES, value: "60" }
-      - { key: CORS_ORIGINS, value: https://echowell-und.netlify.app }
+      - { key: CORS_ORIGINS, value: https://echowell-prod.netlify.app }
       - { key: RATE_LIMIT_LOGIN, value: 5/minute }
       - { key: RATE_LIMIT_INGEST, value: 600/minute }
       - { key: DATA_SOURCE_LABEL, value: demo data (synthetic) }

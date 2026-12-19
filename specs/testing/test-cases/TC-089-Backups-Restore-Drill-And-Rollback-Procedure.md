@@ -6,7 +6,7 @@ FEAT-089 protects the interim production database and makes every deploy reversi
 
 Status: Not Started in BACKLOG.md §10. Per TRD 24 D-180 the backups, restore drill and rollback rehearsal are carried out as Block 5 validation activities on the deployed interim stack, so these test cases are the runbook the team follows. Cases marked **Hosted** use placeholders (`<PRODUCTION_API_BASE_URL>`, `<STAGING_API_BASE_URL>`, `<STAGING_FRONTEND_URL>`, `<production direct URL>`, `<restore-drill app URL>`, `<restore-drill migrator URL>`). Nothing here migrates or re-seeds an environment (TRD 24 D-170): the drill writes only to the temporary `restore-drill` branch, and the rollback rehearsal is run on staging and ends in the state it started from.
 
-Note: FEAT-089 does not say on which environment the rollback is rehearsed. To leave the working production deployment unchanged (D-170), TC-089-06 rehearses on staging (`echowell-cwfg`, `echowell-api`, `echowell-nightly-staging`); the same actions apply to `echowell-und`, `echowell-backend-production` and `echowell-nightly-production` in a real incident.
+Note: FEAT-089 does not say on which environment the rollback is rehearsed. To leave the working production deployment unchanged (D-170), TC-089-06 rehearses on staging (`echowell-cwfg`, `echowell-api`, `echowell-nightly-staging`); the same actions apply to `echowell-prod`, `echowell-backend-production` and `echowell-nightly-production` in a real incident.
 
 ## Preconditions
 

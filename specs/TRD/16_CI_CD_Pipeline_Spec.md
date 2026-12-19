@@ -529,11 +529,11 @@ Trigger: `schedule` `*/30 * * * *`; `workflow_dispatch`. One job: `curl --fail -
 | `STAGING_API_BASE_URL` | variable | repository | deploy-staging.yml, uptime.yml | e.g. `https://echowell-api-rraf.onrender.com/api/v1` |
 | `STAGING_FRONTEND_URL` | variable | repository | deploy-staging.yml | e.g. `https://echowell-cwfg.netlify.app` |
 | `PRODUCTION_API_BASE_URL` | variable | repository | deploy-production.yml, uptime.yml | e.g. `https://echowell-backend-production.onrender.com/api/v1` |
-| `PRODUCTION_FRONTEND_URL` | variable | repository | deploy-production.yml, uptime.yml | e.g. `https://echowell-und.netlify.app` |
+| `PRODUCTION_FRONTEND_URL` | variable | repository | deploy-production.yml, uptime.yml | e.g. `https://echowell-prod.netlify.app` |
 | `RENDER_API_KEY` | secret | environment `production` | deploy-production.yml (step 3) | Render API key of the team-owned deploy account. Render API keys are not scoped to one service or environment: they grant everything that account can do in its workspaces, so the deploy account is a member of the EchoWell workspace only, and the key is rotated after any team-membership change |
 | `RENDER_PRODUCTION_BACKEND_SERVICE_ID`, `RENDER_PRODUCTION_NIGHTLY_SERVICE_ID` | variable | environment `production` | deploy-production.yml (step 3) | Render service IDs (`srv-…`, `crn-…`) of `echowell-backend-production` and `echowell-nightly-production` |
 | `NETLIFY_AUTH_TOKEN` | secret | environment `production` | deploy-production.yml (step 4) | Netlify personal access token of the team-owned deploy account |
-| `NETLIFY_PRODUCTION_SITE_ID` | variable | environment `production` | deploy-production.yml (step 4) | site ID of the Netlify production site `echowell-und` |
+| `NETLIFY_PRODUCTION_SITE_ID` | variable | environment `production` | deploy-production.yml (step 4) | site ID of the Netlify production site `echowell-prod` |
 | `GITHUB_TOKEN` | automatic | per job | releases, issues | least permissions per job |
 
 | ID | Requirement | Priority | Trace | Verification |
