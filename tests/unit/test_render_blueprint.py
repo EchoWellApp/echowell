@@ -48,14 +48,7 @@ CRON_ALLOW = {
     "LOG_FORMAT",
     "SENTRY_DSN",
 }
-WEB_COMMAND = (
-    'sh -c \'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; exec uvicorn backend.main:app '
-    '--host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips="*"\''
-)
-CRON_COMMAND = (
-    'sh -c \'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; '
-    "exec python -m backend.jobs.nightly_run'"
-)
+CRON_COMMAND = "python -m backend.jobs.nightly_run"
 BUILD_PATHS = ["backend/**", "analytics/**", "database/**", "alembic.ini"]
 COMMON = {
     "runtime": "docker",
@@ -179,8 +172,9 @@ def test_web_service(env: str) -> None:
     assert "autoscaling" not in web
     assert web["autoDeployTrigger"] == TRIGGER[env]
     assert web["preDeployCommand"] == "alembic upgrade head"
-    assert web["dockerCommand"] == WEB_COMMAND
-    assert "alembic" not in web["dockerCommand"]
+    # No start command: the image CMD runs uvicorn on $PORT (DEP-022); Render does not run a
+    # quoted `sh -c '...'` command as written.
+    assert "dockerCommand" not in web
     assert web["healthCheckPath"] == "/api/v1/health"
     assert web["buildFilter"] == {"paths": BUILD_PATHS}
 
@@ -193,6 +187,8 @@ def test_cron_job(env: str) -> None:
     assert {k: cron[k] for k in COMMON} == COMMON
     assert cron["schedule"] == "0 7,8 * * *"
     assert cron["dockerCommand"] == CRON_COMMAND
+    assert "'" not in cron["dockerCommand"]
+    assert '"' not in cron["dockerCommand"]
     assert cron["autoDeployTrigger"] == service(WEB[env])["autoDeployTrigger"]
     assert cron["buildFilter"] == {"paths": BUILD_PATHS}
     for absent in ("preDeployCommand", "healthCheckPath", "numInstances", "domains"):
@@ -225,7 +221,7 @@ def test_variables_follow_the_trd21_matrix_and_secrets_are_sync_false(env: str) 
     variables = effective_vars(env, service(WEB[env]))
     keys = [v["key"] for v in variables]
     assert len(keys) == len(set(keys)), "duplicate key"
-    assert "GIT_SHA" not in keys  # from RENDER_GIT_COMMIT / injected
+    assert "GIT_SHA" not in keys  # read from RENDER_GIT_COMMIT by Settings
     assert "PORT" not in keys
     secrets = {v["key"]: v for v in variables if v["key"] in SECRETS}
     assert set(secrets) == SECRET_KEYS[env]

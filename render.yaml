@@ -7,8 +7,10 @@
 # auto-deploy "After CI checks pass". Production: `echowell-backend-production`, auto-deploy off,
 # deployed only by deploy-production.yml through the Render API (D-99, D-155).
 # Region `ohio` (US East) for every service: the region of `echowell-api`, fixed at creation (D-156).
-# GIT_SHA is not a variable: the Docker commands export it from RENDER_GIT_COMMIT (TRD 21 §4.2).
-# The `sh -c '...'` wrappers are required so $PORT and RENDER_GIT_COMMIT expand (TRD 15 §8).
+# GIT_SHA is not a variable: the backend reads Render's RENDER_GIT_COMMIT when GIT_SHA is unset (TRD 21 §4.2).
+# Web services set no dockerCommand: the image CMD already runs uvicorn on $PORT with the proxy flags
+# (DEP-022). Render does not run a quoted `sh -c '...'` dockerCommand as written (deploy of Dec 19, 2026
+# failed with exit 127), so no command here may rely on shell quoting.
 
 envVarGroups:
   # Variables shared by the web service and the cron job of an environment (DEP-046 list).
@@ -49,7 +51,6 @@ services:
     numInstances: 1
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    dockerCommand: sh -c 'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; exec uvicorn backend.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips="*"'
     preDeployCommand: alembic upgrade head # DEP-040: migrations never run in the web start command
     healthCheckPath: /api/v1/health
     buildFilter:
@@ -77,7 +78,7 @@ services:
     schedule: "0 7,8 * * *" # UTC; the job runs only at facility-local 02:xx (DEP-047)
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    dockerCommand: sh -c 'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; exec python -m backend.jobs.nightly_run'
+    dockerCommand: python -m backend.jobs.nightly_run
     buildFilter:
       paths: ["backend/**", "analytics/**", "database/**", "alembic.ini"]
     envVars:
@@ -95,7 +96,6 @@ services:
     numInstances: 1
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    dockerCommand: sh -c 'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; exec uvicorn backend.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips="*"'
     preDeployCommand: alembic upgrade head # DEP-040: migrations never run in the web start command
     healthCheckPath: /api/v1/health
     buildFilter:
@@ -121,7 +121,7 @@ services:
     schedule: "0 7,8 * * *" # UTC; the job runs only at facility-local 02:xx (DEP-047)
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    dockerCommand: sh -c 'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; exec python -m backend.jobs.nightly_run'
+    dockerCommand: python -m backend.jobs.nightly_run
     buildFilter:
       paths: ["backend/**", "analytics/**", "database/**", "alembic.ini"]
     envVars:

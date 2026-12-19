@@ -18,7 +18,7 @@ from typing import Literal, NoReturn
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import AliasChoices, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("backend.startup")
@@ -73,7 +73,11 @@ class Settings(BaseSettings):
     sentry_dsn: SecretStr = SecretStr("")
     rate_limit_login: str = "5/minute"
     rate_limit_ingest: str = "600/minute"
-    git_sha: str = "unknown"
+    # GIT_SHA when set (Compose, CI, AWS), else Render's RENDER_GIT_COMMIT, so no Render start
+    # command has to export it (Render does not run a quoted `sh -c '...'` command as written).
+    git_sha: str = Field(
+        default="unknown", validation_alias=AliasChoices("git_sha", "render_git_commit")
+    )
     data_source_label: str = Field(default="pipeline test data v0.1", min_length=1, max_length=60)
     seed_admin_password: SecretStr | None = None
     seed_clinician_password: SecretStr | None = None

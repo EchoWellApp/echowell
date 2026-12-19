@@ -203,3 +203,20 @@ def test_operator_commands_need_only_their_subset(
         get_settings.cache_clear()
     assert "JWT_SECRET" in caplog.text
     assert "DATABASE_READONLY_URL" in caplog.text
+
+
+@pytest.mark.req("DEP-040")
+def test_git_sha_falls_back_to_render_git_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.core.config import build_settings
+
+    sha = "108222bf71454a5961c89a9a473c7026c08a70c7"
+    monkeypatch.setenv("APP_ENV", "staging")
+    monkeypatch.setenv("DATABASE_URL", PROD_URL)
+    monkeypatch.delenv("GIT_SHA", raising=False)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", sha)
+    assert build_settings().git_sha == sha
+    monkeypatch.setenv("GIT_SHA", "0123abc")
+    assert build_settings().git_sha == "0123abc"
+    monkeypatch.delenv("GIT_SHA")
+    monkeypatch.delenv("RENDER_GIT_COMMIT")
+    assert build_settings().git_sha == "unknown"
