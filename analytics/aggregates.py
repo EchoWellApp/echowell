@@ -1,13 +1,16 @@
 """Study team page aggregates over the 30-day window (TRD 07 §4.13 ANL-061..ANL-065; FEAT-051).
 
 Everything is derived from the same pipeline result (sessions, ledger, epochs, alerts, data alerts)
-so the counts equal the pipeline's status counts (ANL-062). Percentages are integer half-up
-`pct(n, d) = (200·n + d) // (2·d)`, null when d = 0 (ANL-063). Notes that need human state (the
-alarm review state) are left to the backend (ANL-065).
+so the counts equal the pipeline's status counts (ANL-062). The two count KPIs count resident-days,
+not records: a day with several check-ins counts once, so they never exceed the expected days and
+their percent never exceeds 100 (issue #64). At one check-in a day the two are the same number.
+Percentages are integer half-up `pct(n, d) = (200·n + d) // (2·d)`, null when d = 0 (ANL-063).
+Notes that need human state (the alarm review state) are left to the backend (ANL-065).
 
 Shapes (the backend maps them to the TRD 19 E-18 DTO):
 
-- `kpis`: `checkins_received` and `used_for_scoring` {value, expected, percent};
+- `kpis`: `checkins_received` (days with at least one received record) and `used_for_scoring`
+  (days with at least one usable record), each {value, expected, percent};
   `baselines_formed` {value, total, forming, restarts, note}; `alarms_raised` {value, residents}.
 - `daily_series`: {local_date, used, set_aside, quarantined, missed, silent_device_codes}.
 - `funnel`: four steps {step, value, note} plus the counts each step needs.
@@ -78,7 +81,6 @@ def build_analytics_summary(
                 and in_period(s.record.resident_code, s.local_date)]  # fmt: skip
     duplicates = [s for s in sessions if s.status == "duplicate"
                   and in_period(s.record.resident_code, s.local_date)]  # fmt: skip
-    usable = [s for s in received if s.status == "usable"]
     set_aside = [s for s in received if s.status == "set_aside"]
     quarantined = [s for s in received if s.status == "quarantined"]
     ledger_in = [d for d in ledger if in_period(d.resident_code, d.local_date)]
@@ -129,11 +131,14 @@ def build_analytics_summary(
         key=lambda a: (natural_key(a.resident_code), a.epoch_number),
     )
 
+    # resident-days, so several check-ins on one day count once (issue #64)
+    received_days = sum(status in DAY_ORDER for status in day_status.values())
+    usable_days = sum(status == "usable" for status in day_status.values())
     kpis: dict[str, Any] = {
-        "checkins_received": {"value": len(received), "expected": expected,
-                              "percent": pct(len(received), expected)},
-        "used_for_scoring": {"value": len(usable), "expected": expected,
-                             "percent": pct(len(usable), expected)},
+        "checkins_received": {"value": received_days, "expected": expected,
+                              "percent": pct(received_days, expected)},
+        "used_for_scoring": {"value": usable_days, "expected": expected,
+                             "percent": pct(usable_days, expected)},
         "baselines_formed": {"value": len(active) - len(forming), "total": len(active),
                              "forming": forming, "restarts": restarts, "note": "; ".join(parts)},
         "alarms_raised": {"value": len(period_alerts),

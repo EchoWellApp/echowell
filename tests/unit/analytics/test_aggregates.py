@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import date
+import uuid
+from dataclasses import replace
+from datetime import date, timedelta
 
 import pytest
 
 from analytics.aggregates import pct
-from tests.unit.analytics.src05 import result
+from analytics.config import TEST_V0_1, PipelineResult
+from analytics.pipeline import run_pipeline
+from tests.unit.analytics.src05 import AS_OF, ASSIGNMENTS, RESIDENTS, records, result
 
 pytestmark = pytest.mark.unit
 
@@ -60,3 +64,40 @@ def test_src05_by_resident() -> None:
         ("R08", 43), ("R03", 73), ("R02", 80), ("R05", 93), ("R01", 100), ("R04", 100),
         ("R06", 100), ("R07", 100), ("R09", 100), ("R10", 100),
     ]  # fmt: skip
+
+
+def many_a_day() -> PipelineResult:
+    """Issue #64 (the M01 demo): one resident checks in 42 times on one evening and once a week
+    later. Every copy has its own session_id, so none is a duplicate."""
+    base = records()
+    template = next(r for r in base if r.session_id == "R01-20261020-01")
+    burst = [
+        replace(template, raw_session_id=str(uuid.UUID(int=10_000 + i)), arrival_seq=10_000 + i,
+                session_id=f"R01-20261020-{i:02d}",
+                timestamp_utc=template.timestamp_utc + timedelta(minutes=i))
+        for i in range(1, 43)
+    ]  # fmt: skip
+    later = next(r for r in base if r.session_id == "R01-20261027-01")
+    return run_pipeline((*burst, later), RESIDENTS[:1], ASSIGNMENTS[:1], TEST_V0_1, AS_OF)
+
+
+@pytest.mark.req("ANL-063", "FEAT-051-FR-04")
+def test_several_checkins_a_day_count_once_in_kpis() -> None:
+    a = many_a_day().analytics
+    # 43 check-ins on 2 of R01's 30 days: the KPIs count the 2 days, not the 43 records
+    assert a.kpis["checkins_received"] == {"value": 2, "expected": 30, "percent": 7}
+    assert a.kpis["used_for_scoring"]["expected"] == 30
+    assert a.kpis["used_for_scoring"]["value"] <= 2
+    assert sum(d["used"] + d["set_aside"] + d["quarantined"] for d in a.daily_series) == 2
+    assert a.kpis["used_for_scoring"]["value"] == sum(d["used"] for d in a.daily_series)
+    # the funnel still counts records: all 43 arrive
+    assert next(f for f in a.funnel if f["step"] == "received")["value"] == 43
+
+
+@pytest.mark.req("FEAT-051-FR-04")
+def test_one_checkin_a_day_kpis_equal_record_counts() -> None:
+    """At one check-in a day, counting days and counting records give the same numbers."""
+    a = result().analytics
+    funnel = {f["step"]: f["value"] for f in a.funnel}
+    assert a.kpis["checkins_received"]["value"] == funnel["received"] == 281
+    assert a.kpis["used_for_scoring"]["value"] == funnel["used"] == 267
