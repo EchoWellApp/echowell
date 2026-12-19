@@ -344,7 +344,7 @@ flowchart LR
         LF["frontend :3000"] --> LB["backend :8000"] --> LP[("postgres:16")]
     end
     subgraph Staging
-        SF["Netlify site 'echowell-und-staging'"] --> SB["Render staging web service<br/>+ nightly cron job (ohio, US East)"] --> SP[("Neon database branch 'staging'<br/>aws-us-east-1")]
+        SF["Netlify site 'echowell-cwfg'"] --> SB["Render staging web service<br/>+ nightly cron job (ohio, US East)"] --> SP[("Neon database branch 'staging'<br/>aws-us-east-1")]
     end
     subgraph Production
         PF["Netlify site 'echowell-und'"] --> PB["Render production web service<br/>+ nightly cron job"] --> PP[("Neon database branch 'main'")]

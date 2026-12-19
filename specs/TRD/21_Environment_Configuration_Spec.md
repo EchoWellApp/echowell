@@ -80,7 +80,7 @@ the AWS target.
 |---|---|---|---|---|---|---|---|
 | `DATABASE_MIGRATION_URL` | Connection used only by the closed list of TRD 20 §4.3: Alembic (Render pre-deploy command) and the listed operator commands (role `echowell_migrator`, direct non-pooled endpoint); set on the Render web service only, never on the environment group or the nightly cron job; on AWS only on the one-off migration task (TRD 15 DEP-040); application code never reads it | No | value of DATABASE_URL | `postgresql+psycopg://echowell_migrator:****@ep-xyz.us-east-1.aws.neon.tech/echowell?sslmode=require` | staging, production, AWS | Yes | same rules as DATABASE_URL |
 | `DATABASE_READONLY_URL` | Read-only connection (login role `echowell_readonly`) used only by `backend/services/analytics_summary.py` to read `evaluation_ground_truth` for the test-profile "Alarm timing check" panel | Yes where PIPELINE_PROFILE=`test_v0_1` (local, staging, test); not set in production and on AWS (TRD 12 SEC-116; the panel shows review outcomes instead) | — | `postgresql+psycopg://echowell_readonly:****@ep-xyz-pooler.us-east-1.aws.neon.tech/echowell?sslmode=require` | all | Yes | same scheme rules as DATABASE_URL; `sslmode=require` (or `verify-full`) outside `local`/`test`; missing when PIPELINE_PROFILE=`test_v0_1` → startup fails |
-| `CORS_ORIGIN_REGEX` | Additional allowed-origin regex for Netlify deploy previews of the staging site | No | empty | `^https://deploy-preview-\d+--echowell-und-staging\.netlify\.app$` | staging only | No | must compile; must start with `^https://` and end with `$`; refused (non-empty) when APP_ENV=`production` |
+| `CORS_ORIGIN_REGEX` | Additional allowed-origin regex for Netlify deploy previews of the staging site | No | empty | `^https://deploy-preview-\d+--echowell-cwfg\.netlify\.app$` | staging only | No | must compile; must start with `^https://` and end with `$`; refused (non-empty) when APP_ENV=`production` |
 | `PIPELINE_AS_OF` | Fixed "now" for pipeline as-of, day ledger, 30-day windows and header time; empty = current time | No | empty | `2026-10-30T15:00:00-05:00` | local, staging, test | No | ISO 8601 with offset; refused (non-empty) when APP_ENV=`production` |
 | `SEED_ADMIN_PASSWORD`, `SEED_CLINICIAN_PASSWORD`, `SEED_RESEARCHER_PASSWORD`, `SEED_INGEST_API_KEY` | Deterministic credentials of the seeded test users `admin@example.com`, `clinician@example.com`, `researcher@example.com` and the API key `test-ingest` (scopes `ingest:write`, `pipeline:run`), read only by `backend.cli seed test_v0_1` (TRD 06 DB-057, TRD 24 D-71) and by the E2E and staging smoke tests | Yes for `seed` (missing → exit 2) | — | local: the `local-dev-only-change-me` placeholders of `.env.development.example` (ENV-041); CI: generated per job and masked (TRD 16 `e2e.yml`); staging: GitHub environment secrets `STAGING_SEED_*` | local, test, staging only | Yes | passwords meet the TRD 12 password policy; API key ≥ 32 characters; never printed or logged; the backend and every CLI command refuse to start with exit 1 (settings validation, ENV-002) when any is non-empty and APP_ENV=`production` |
 | `PORT` | Listening port | No | `8000` | `8000` | all | No | integer 1–65535; injected by Render (default 10000)/App Runner |
@@ -194,8 +194,8 @@ DATABASE_MIGRATION_URL=            # secret: Neon direct URL, role echowell_migr
 DATABASE_READONLY_URL=             # secret: Neon pooled URL, role echowell_readonly, sslmode=require; staging only (test_v0_1); must be empty in production (TRD 12 SEC-116)
 JWT_SECRET=                        # secret: openssl rand -base64 48 (different per environment)
 JWT_EXPIRES_MINUTES=60
-CORS_ORIGINS=                      # e.g. https://echowell-und.netlify.app (staging: https://echowell-und-staging.netlify.app)
-CORS_ORIGIN_REGEX=                 # staging only: ^https://deploy-preview-\d+--echowell-und-staging\.netlify\.app$ ; empty in production
+CORS_ORIGINS=                      # e.g. https://echowell-und.netlify.app (staging: https://echowell-cwfg.netlify.app)
+CORS_ORIGIN_REGEX=                 # staging only: ^https://deploy-preview-\d+--echowell-cwfg\.netlify\.app$ ; empty in production
 FACILITY_NAME=Demo Facility
 FACILITY_TZ=America/Chicago
 PIPELINE_PROFILE=production        # staging: test_v0_1 ; production: production (test_v0_1 refused)
@@ -228,7 +228,7 @@ NEXT_PUBLIC_APP_ENV=production
 | DATABASE_READONLY_URL | Compose `db`, `echowell_readonly_login` | CI service, `echowell_readonly_login` | Neon `staging` pooled, readonly role | not set (SEC-116) | not set (SEC-116) |
 | DATABASE_MIGRATION_URL | Compose `db`, `echowell_migrator_login` | CI service, `echowell_migrator_login` | Neon `staging` direct, migrator role | Neon `main` direct, migrator role | RDS, migrator role (Secrets Manager) |
 | JWT_SECRET | local-dev-only value | generated per run | unique secret | unique secret | unique secret (Secrets Manager) |
-| CORS_ORIGINS | `http://localhost:3000,http://localhost:3001` | `http://localhost:3000` | `https://echowell-und-staging.netlify.app` | `https://echowell-und.netlify.app` | Amplify production domain |
+| CORS_ORIGINS | `http://localhost:3000,http://localhost:3001` | `http://localhost:3000` | `https://echowell-cwfg.netlify.app` | `https://echowell-und.netlify.app` | Amplify production domain |
 | CORS_ORIGIN_REGEX | empty | empty | deploy-preview regex | empty | empty |
 | FACILITY_NAME | `Demo Facility` | `Demo Facility` | `Demo Facility` | `Demo Facility` | `Demo Facility` |
 | FACILITY_TZ | `America/Chicago` | `America/Chicago` | `America/Chicago` | `America/Chicago` | `America/Chicago` |
@@ -239,7 +239,7 @@ NEXT_PUBLIC_APP_ENV=production
 | SENTRY_DSN | empty | empty | optional | optional (synthetic data only) | optional, re-approved (TRD 22) |
 | GIT_SHA | `unknown` | `${{ github.sha }}` | from `RENDER_GIT_COMMIT` (start command) | from `RENDER_GIT_COMMIT` = released SHA deployed by `deploy-production.yml` | image build arg |
 | DATA_SOURCE_LABEL | `pipeline test data v0.1` | `pipeline test data v0.1` | `pipeline test data v0.1` | `demo data (synthetic)` | `Demo Facility check-ins` |
-| NEXT_PUBLIC_API_BASE_URL | `http://localhost:8000` | `http://localhost:8000` | `https://echowell-api.onrender.com` | `https://echowell-backend-production.onrender.com` | App Runner origin |
+| NEXT_PUBLIC_API_BASE_URL | `http://localhost:8000` | `http://localhost:8000` | `https://echowell-api-rraf.onrender.com` | `https://echowell-backend-production.onrender.com` | App Runner origin |
 | NEXT_PUBLIC_APP_ENV | `local` | `local` | `staging` | `production` | `production` |
 
 | ID | Requirement | Priority | Trace | Verification |

@@ -21,24 +21,24 @@ ROOT = Path(__file__).resolve().parents[2]
 TLS_URL = "postgresql+psycopg://app:Pw-cors-test-only@db.example.org/echowell?sslmode=require"
 SECRET = "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"  # noqa: S105
 WEB = {"staging": "echowell-api", "production": "echowell-backend-production"}
-STAGING_SITE = "https://echowell-und-staging.netlify.app"
+STAGING_SITE = "https://echowell-cwfg.netlify.app"
 PRODUCTION_SITE = "https://echowell-und.netlify.app"
 ALLOWED = {
-    "staging": [STAGING_SITE, "https://deploy-preview-42--echowell-und-staging.netlify.app"],
+    "staging": [STAGING_SITE, "https://deploy-preview-42--echowell-cwfg.netlify.app"],
     "production": [PRODUCTION_SITE],
 }
 REFUSED = {
     "staging": [
         PRODUCTION_SITE,
         "https://deploy-preview-42--echowell-und.netlify.app",
-        "https://deploy-preview-x--echowell-und-staging.netlify.app",
-        "https://deploy-preview-42--echowell-und-staging.netlify.app.evil.example",
-        "http://echowell-und-staging.netlify.app",
+        "https://deploy-preview-x--echowell-cwfg.netlify.app",
+        "https://deploy-preview-42--echowell-cwfg.netlify.app.evil.example",
+        "http://echowell-cwfg.netlify.app",
         "https://evil.example",
     ],
     "production": [
         STAGING_SITE,
-        "https://deploy-preview-42--echowell-und-staging.netlify.app",
+        "https://deploy-preview-42--echowell-cwfg.netlify.app",
         "http://echowell-und.netlify.app",
         "https://evil.example",
     ],

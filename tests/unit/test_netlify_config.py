@@ -21,7 +21,7 @@ NETLIFY = ROOT / "netlify.toml"
 CHECK_CSP = ROOT / "frontend" / "scripts" / "check-csp.mjs"
 TRD12 = ROOT / "specs" / "TRD" / "12_Security_and_Authentication_Spec.md"
 TRD15 = ROOT / "specs" / "TRD" / "15_Deployment_and_DevOps_Spec.md"
-STAGING_API = "https://echowell-api.onrender.com"
+STAGING_API = "https://echowell-api-rraf.onrender.com"
 PRODUCTION_API = "https://echowell-backend-production.onrender.com"
 NODE = shutil.which("node")
 
@@ -140,7 +140,7 @@ def test_check_csp_accepts_listed_origins_from_any_directory() -> None:
         "",
         f"{STAGING_API}/api/v1",
         f"{STAGING_API}/",
-        "http://echowell-api.onrender.com",
+        "http://echowell-api-rraf.onrender.com",
         "not a url",
     ],
 )

@@ -77,7 +77,7 @@ flowchart LR
     LFE --> LBE --> LDB
   end
   subgraph Staging
-    NS[Netlify site echowell-und-staging.netlify.app]
+    NS[Netlify site echowell-cwfg.netlify.app]
     RS[Render env staging / web service echowell-api]
     DS[(Neon database branch staging)]
     NS --> RS --> DS
@@ -101,7 +101,7 @@ flowchart LR
 | Aspect | local | staging | production |
 |---|---|---|---|
 | Git source | working tree | `main` (every merge, automatic) | a `main` commit chosen for a release (`deploy-production.yml`, manual, approved, tagged `vX.Y.Z`) |
-| Frontend | `next dev` on :3000 (container) | Netlify site `echowell-und-staging` (production branch `main`, auto-publish) + deploy previews of PRs | Netlify site `echowell-und` (builds stopped; published only by `deploy-production.yml`) |
+| Frontend | `next dev` on :3000 (container) | Netlify site `echowell-cwfg` (production branch `main`, auto-publish) + deploy previews of PRs | Netlify site `echowell-und` (builds stopped; published only by `deploy-production.yml`) |
 | Backend | uvicorn :8000 with `--reload` (container) | Render project `echowell`, environment `staging`, web service `echowell-api` + cron job `echowell-nightly-staging` (branch `main`, auto-deploy "After CI checks pass") | Render project `echowell`, environment `production`, web service `echowell-backend-production` + cron job `echowell-nightly-production` (auto-deploy off; deployed only by `deploy-production.yml`) |
 | Database | `postgres:16-alpine` container, volume `pgdata` | Neon project `echowell`, database branch `staging` | Neon project `echowell`, database branch `main` |
 | APP_ENV | `local` | `staging` | `production` |
@@ -114,7 +114,7 @@ flowchart LR
 | DEP-001 | The system shall be deployable to exactly three named environments: `local`, `staging`, `production`, identified at runtime by APP_ENV. | Must | BR-17, SRC-01, TRD 21 | Inspection |
 | DEP-002 | The production frontend shall be published to the Netlify production site `echowell-und` only by a manual run of the release workflow `deploy-production.yml` (§4.10, TRD 16 §4.5) for a chosen `main` commit; the production site's builds are stopped, so no push or merge builds or publishes it (TRD 24 D-99). | Must | BR-17, SRC-01, D-99 | Demo |
 | DEP-003 | The production backend (FastAPI with the `analytics/` package) and its nightly cron job shall be deployed to the Render `production` environment only by `deploy-production.yml` (a Render API deploy of the released `main` commit, `commitId` = released SHA); auto-deploy is off for both production services (D-99, D-153). | Must | BR-17, SRC-01, D-99 | Demo |
-| DEP-004 | Every merge to `main` shall deploy staging automatically: the Netlify staging site `echowell-und-staging` (production branch `main`) and the Render `staging` environment (branch `main`, auto-deploy "After CI checks pass") through the platform GitHub integrations. There is no `staging` Git branch; the repository has only `main` and short-lived feature branches (TRD 18 §4.2, D-99). | Must | BR-17, contract §13, D-99 | Demo |
+| DEP-004 | Every merge to `main` shall deploy staging automatically: the Netlify staging site `echowell-cwfg` (production branch `main`) and the Render `staging` environment (branch `main`, auto-deploy "After CI checks pass") through the platform GitHub integrations. There is no `staging` Git branch; the repository has only `main` and short-lived feature branches (TRD 18 §4.2, D-99). | Must | BR-17, contract §13, D-99 | Demo |
 | DEP-005 | Production shall use the Neon project `echowell` default database branch `main`; staging shall use the Neon child database branch `staging` of the same project (Neon database branches, not Git branches); no environment shall share a database with another. | Must | BR-16, SRC-01 | Inspection |
 | DEP-006 | Each environment shall have its own JWT_SECRET, its own API keys and its own user accounts; a credential issued in one environment shall be rejected in every other environment. | Must | BR-16, TRD 12 | Test |
 | DEP-007 | Production shall contain no synthetic seed data from `test_v0_1`; staging and local shall contain only synthetic data and shall never contain study data. | Must | BR-16, SRC-03 | Inspection |
@@ -253,7 +253,7 @@ Render replaces Railway as the interim backend host (TRD 24 D-153). Team members
 
 Procedure:
 
-1. In Render (team-owned workspace, TRD 22) create project `echowell` with two environments: `production` and `staging`. Each environment holds one web service, one cron job and one environment group. The existing web service `echowell-api` (already deployed from `main`, URL `https://echowell-api.onrender.com`) is the staging web service and is kept, not recreated; it is moved from the Free to the Starter instance type (DEP-042). The production web service `echowell-backend-production` is created later, when production is needed, in the same region (TRD 24 D-154, D-156). Render is a temporary staging and prototyping platform until the AWS move (D-OWNER-3, D-157).
+1. In Render (team-owned workspace, TRD 22) create project `echowell` with two environments: `production` and `staging`. Each environment holds one web service, one cron job and one environment group. The existing web service `echowell-api` (already deployed from `main`, URL `https://echowell-api-rraf.onrender.com`) is the staging web service and is kept, not recreated; it is moved from the Free to the Starter instance type (DEP-042). The production web service `echowell-backend-production` is created later, when production is needed, in the same region (TRD 24 D-154, D-156). Render is a temporary staging and prototyping platform until the AWS move (D-OWNER-3, D-157).
 2. Create the web services from the Blueprint `/render.yaml` (Dashboard → New → Blueprint, repository `EchoWellApp/echowell`, branch `main`) or, equivalently, by hand (New → Web Service). Settings per service:
    - Name: `echowell-api` (environment `staging`) and `echowell-backend-production` (environment `production`).
    - Runtime: Docker; Dockerfile path `./backend/Dockerfile`; Docker build context `.` (repository root).
@@ -265,7 +265,7 @@ Procedure:
    - Instance type: Starter (always on). The Free instance type shall not be used: it spins down after 15 minutes without traffic and offers no pre-deploy command, Shell or SSH (RSK-07).
    - Instances: 1 (no autoscaling). Region: `ohio` (US East), the region of the existing `echowell-api` service (TRD 24 D-156); the region cannot be changed after creation, so the production service is created in the same region.
    - Restart: Render restarts a crashed instance automatically; there is no restart-policy setting.
-3. Default domains: `echowell-api.onrender.com` (staging, existing) and `echowell-backend-production.onrender.com` (production, once created) (Render derives the `onrender.com` subdomain from the service name; if Render appends a suffix because the name is taken, the assigned name is recorded in `docs/deployment.md` and in GitHub Actions variables `STAGING_API_BASE_URL` / `PRODUCTION_API_BASE_URL`, and the CSP of TRD 12 §4.9 is updated). TLS certificates are issued and renewed automatically. A custom domain (Settings → Custom Domains, with a CNAME to the `onrender.com` name) is out of scope until OQ-07 decides one. The web service created by the team before D-153 is `echowell-api` (`https://echowell-api.onrender.com`, see README); FEAT-088 either recreates it under the names above or records `echowell-api` as the staging service name and origin in `docs/deployment.md`, the GitHub variables and the CSP (decision pending with the DevOps owner). An `onrender.com` subdomain is fixed when the service is created; renaming the service does not change it.
+3. Default domains: `echowell-api-rraf.onrender.com` (staging, existing) and `echowell-backend-production.onrender.com` (production, once created) (Render derives the `onrender.com` subdomain from the service name; if Render appends a suffix because the name is taken, the assigned name is recorded in `docs/deployment.md` and in GitHub Actions variables `STAGING_API_BASE_URL` / `PRODUCTION_API_BASE_URL`, and the CSP of TRD 12 §4.9 is updated). TLS certificates are issued and renewed automatically. A custom domain (Settings → Custom Domains, with a CNAME to the `onrender.com` name) is out of scope until OQ-07 decides one. The web service created by the team before D-153 is `echowell-api` (`https://echowell-api-rraf.onrender.com`, see README); FEAT-088 either recreates it under the names above or records `echowell-api` as the staging service name and origin in `docs/deployment.md`, the GitHub variables and the CSP (decision pending with the DevOps owner). An `onrender.com` subdomain is fixed when the service is created; renaming the service does not change it.
 4. Set environment variables per the TRD 21 §4.7 matrix: the variables shared by the web service and the cron job go into the environment group `echowell-staging-shared` / `echowell-production-shared` (DATABASE_URL, APP_ENV, PIPELINE_PROFILE, PIPELINE_AS_OF (staging only), FACILITY_NAME, FACILITY_TZ, NIGHTLY_RUN_HOUR_LOCAL, LOG_LEVEL, LOG_FORMAT, SENTRY_DSN); the web-only variables (DATABASE_MIGRATION_URL, DATABASE_READONLY_URL (staging only), JWT_SECRET, JWT_EXPIRES_MINUTES, CORS_ORIGINS, CORS_ORIGIN_REGEX (staging only), RATE_LIMIT_LOGIN, RATE_LIMIT_INGEST, DATA_SOURCE_LABEL) are set on the web service only. Secrets are declared `sync: false` in `render.yaml` and entered only in the dashboard. Secret files are not used (every setting is an environment variable, TRD 21). `GIT_SHA` is not set as a variable: the Docker command exports it from `RENDER_GIT_COMMIT`, which Render sets to the deployed commit in both environments (for production the commit passed by `deploy-production.yml`). `PORT` is injected by Render (default 10000) and not set by hand.
 5. Deploy; verify `GET https://<backend-domain>/api/v1/health` returns 200 and `version` equals the deployed commit SHA.
 6. Add a cron job per environment (New → Cron Job, or from the Blueprint): `echowell-nightly-staging` and `echowell-nightly-production`, same repository, branch `main`, runtime Docker, Dockerfile `./backend/Dockerfile`, build context `.`, `ohio` (the region of `echowell-api`), deployed like the web service (staging: auto-deploy "After CI checks pass"; production: auto-deploy off, deployed by `deploy-production.yml`), schedule `0 7,8 * * *` (Render cron schedules are always UTC), command `sh -c 'export GIT_SHA="${RENDER_GIT_COMMIT:-unknown}"; exec python -m backend.jobs.nightly_run'`, no pre-deploy command, no public URL, no health check. Its only variables are those of the environment group (step 4; DATABASE_URL is the app role) — never DATABASE_MIGRATION_URL, DATABASE_READONLY_URL, JWT_SECRET or CORS settings (TRD 12 SEC-111, TRD 21 ENV-053). Render runs at most one run of a cron job at a time and does not retry a failed run. The job proceeds only when facility-local time is 02:xx and that night has not yet run (DST-safe), otherwise it exits 0 after the missing-run check of TRD 17 LOG-111.
@@ -309,8 +309,8 @@ services:
       - { key: DATABASE_MIGRATION_URL, sync: false }
       - { key: DATABASE_READONLY_URL, sync: false }   # staging only
       - { key: JWT_SECRET, sync: false }
-      - { key: CORS_ORIGINS, value: https://echowell-und-staging.netlify.app }
-      - { key: CORS_ORIGIN_REGEX, value: '^https://deploy-preview-\d+--echowell-und-staging\.netlify\.app$' }
+      - { key: CORS_ORIGINS, value: https://echowell-cwfg.netlify.app }
+      - { key: CORS_ORIGIN_REGEX, value: '^https://deploy-preview-\d+--echowell-cwfg\.netlify\.app$' }
       # JWT_EXPIRES_MINUTES, RATE_LIMIT_LOGIN, RATE_LIMIT_INGEST, DATA_SOURCE_LABEL as TRD 21 §4.7
   - type: cron
     name: echowell-nightly-staging
@@ -346,7 +346,7 @@ Procedure:
 
 Two Netlify sites are built from the same repository, one per environment (D-99):
 
-1. In Netlify (team-owned team, TRD 22) "Add new site → Import from Git" → `EchoWellApp/echowell` twice: the staging site `echowell-und-staging` and the production site `echowell-und` (if a name is taken, record the actual name in `docs/deployment.md` and in the GitHub variables of TRD 16 §4.9).
+1. In Netlify (team-owned team, TRD 22) "Add new site → Import from Git" → `EchoWellApp/echowell` twice: the staging site `echowell-cwfg` and the production site `echowell-und` (if a name is taken, record the actual name in `docs/deployment.md` and in the GitHub variables of TRD 16 §4.9).
 2. Build settings of both sites (also in `/netlify.toml`): base directory `frontend/`, build command `node scripts/check-csp.mjs && npm run build` (TRD 12 SEC-070), publish directory `.next`, Node version 20, plugin `@netlify/plugin-nextjs`.
 3. Staging site: production branch `main` with auto publishing on (every merge to `main` deploys staging); branch deploys off; deploy previews on for pull requests.
 4. Production site: builds stopped ("Stop builds"), branch deploys and deploy previews off, so no Git event builds or publishes it; it is published only by `deploy-production.yml` with the Netlify CLI (`netlify deploy --build --prod`) from the checked-out release commit (§4.10). Record its site ID in the GitHub variable `NETLIFY_PRODUCTION_SITE_ID`.
@@ -381,7 +381,7 @@ Two Netlify sites are built from the same repository, one per environment (D-99)
     X-Frame-Options = "DENY"
     Referrer-Policy = "no-referrer"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://echowell-api.onrender.com https://echowell-backend-production.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://echowell-api-rraf.onrender.com https://echowell-backend-production.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 ```
 
 | ID | Requirement | Priority | Trace | Verification |
@@ -438,7 +438,7 @@ The backend provides a CLI module `backend/cli.py` (invoked as `python -m backen
 1. Open a PR from a short-lived `feat/...`, `fix/...`, `docs/...` or `chore/...` branch directly to `main` (TRD 18 GIT-012); CI (TRD 16) must be green and the PR approved; Netlify posts a deploy preview of the staging site pointing to the staging backend.
 2. Merge the PR into `main`.
 3. Render `staging` waits until the commit's GitHub checks pass ("After CI checks pass"), builds `backend/Dockerfile` for the web service and the cron job, runs the pre-deploy command `alembic upgrade head`, starts uvicorn and switches traffic once the health check passes.
-4. Netlify builds and publishes the staging site `echowell-und-staging` from `main`.
+4. Netlify builds and publishes the staging site `echowell-cwfg` from `main`.
 5. GitHub Actions `deploy-staging.yml` (TRD 16 §4.4, triggered by the push to `main`) waits until `GET /api/v1/health` reports `version` = merged SHA, re-seeds the staging database if DEP-074 applies, and runs the staging smoke tests (DEP-080).
 6. The algorithm lead reviews the staging dashboard (Resident list filters 10 / 2 / 2 / 6, R09 chart with the alarm) before that commit is chosen for a production release.
 
