@@ -71,7 +71,7 @@ the services that are explicitly excluded.
 
 | Aspect | Specification |
 |---|---|
-| Purpose | Build and host the Next.js frontend from `frontend/` with `@netlify/plugin-nextjs` (TRD 15 §4.6) as two sites: `echowell-und-staging` (auto-deploys `main`, deploy previews for PRs) and `echowell-und` (production; builds stopped, published only by the release workflow with the Netlify CLI, D-99); TLS certificates |
+| Purpose | Build and host the Next.js frontend from `frontend/` with `@netlify/plugin-nextjs` (TRD 15 §4.6) as two sites: `echowell-cwfg` (auto-deploys `main`, deploy previews for PRs) and `echowell-und` (production; builds stopped, published only by the release workflow with the Netlify CLI, D-99); TLS certificates |
 | Plan | Free (Starter) |
 | Relevant limits | Monthly build-minute / credit allowance and bandwidth allowance of the Free plan; 1 concurrent build; serverless function execution limits for SSR routes. EchoWell's usage (< 25 users, ASM-08) is far below these; the ignore command (TRD 15 DEP-052) saves build minutes. |
 | Data stored | Built frontend assets, build logs, NEXT_PUBLIC_* variables (public values only). No resident data, no secrets. |

@@ -3,7 +3,7 @@
 # declared `sync: false` and entered in the Render dashboard only (DEP-033, DEP-044, ENV-005).
 # Dashboard-only settings (project `echowell` with environments `staging` and `production`, secret
 # values, notifications, Blueprint sync) are listed in docs/deployment.md.
-# Staging: the existing web service `echowell-api` (https://echowell-api.onrender.com, D-154),
+# Staging: the existing web service `echowell-api` (https://echowell-api-rraf.onrender.com, D-154),
 # auto-deploy "After CI checks pass". Production: `echowell-backend-production`, auto-deploy off,
 # deployed only by deploy-production.yml through the Render API (D-99, D-155).
 # Region `ohio` (US East) for every service: the region of `echowell-api`, fixed at creation (D-156).
@@ -61,8 +61,8 @@ services:
       - { key: DATABASE_READONLY_URL, sync: false } # staging only (SEC-116)
       - { key: JWT_SECRET, sync: false }
       - { key: JWT_EXPIRES_MINUTES, value: "60" }
-      - { key: CORS_ORIGINS, value: https://echowell-und-staging.netlify.app }
-      - { key: CORS_ORIGIN_REGEX, value: '^https://deploy-preview-\d+--echowell-und-staging\.netlify\.app$' }
+      - { key: CORS_ORIGINS, value: https://echowell-cwfg.netlify.app }
+      - { key: CORS_ORIGIN_REGEX, value: '^https://deploy-preview-\d+--echowell-cwfg\.netlify\.app$' }
       - { key: RATE_LIMIT_LOGIN, value: 5/minute }
       - { key: RATE_LIMIT_INGEST, value: 600/minute }
       - { key: DATA_SOURCE_LABEL, value: pipeline test data v0.1 }

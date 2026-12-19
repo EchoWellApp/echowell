@@ -35,7 +35,7 @@ flowchart LR
     LFP --> LBE
   end
   subgraph STG["staging (synthetic data, test_v0_1)"]
-    NS["Netlify site echowell-und-staging"]
+    NS["Netlify site echowell-cwfg"]
     RS["Render env staging: web service echowell-api + cron job echowell-nightly-staging"]
     DS[("Neon branch staging, aws-us-east-1")]
     NS --> RS --> DS
@@ -59,8 +59,8 @@ flowchart LR
 | Aspect | local | staging | production (interim) | Source |
 |---|---|---|---|---|
 | Git source | working tree | `main`, automatically on every merge | a `main` commit chosen for a release | DEP-002..DEP-004, D-99 |
-| Frontend | `next dev` :3000 (Compose) | Netlify `echowell-und-staging` (production branch `main`) + PR deploy previews | Netlify `echowell-und`, published only by `deploy-production.yml` | DEP-050..DEP-054 |
-| Backend | uvicorn :8000 `--reload` | Render project `echowell`, environment `staging`, web service `echowell-api` (`https://echowell-api.onrender.com`) | Render environment `production`, web service `echowell-backend-production` (`https://echowell-backend-production.onrender.com`) | DEP-040..DEP-045 |
+| Frontend | `next dev` :3000 (Compose) | Netlify `echowell-cwfg` (production branch `main`) + PR deploy previews | Netlify `echowell-und`, published only by `deploy-production.yml` | DEP-050..DEP-054 |
+| Backend | uvicorn :8000 `--reload` | Render project `echowell`, environment `staging`, web service `echowell-api` (`https://echowell-api-rraf.onrender.com`) | Render environment `production`, web service `echowell-backend-production` (`https://echowell-backend-production.onrender.com`) | DEP-040..DEP-045 |
 | Nightly | manual CLI | Render cron job `echowell-nightly-staging`, `0 7,8 * * *` UTC | Render cron job `echowell-nightly-production`, same schedule | DEP-046, DEP-047, D-47 |
 | Database | `postgres:16-alpine`, volume `pgdata` | Neon project `echowell`, branch `staging` | Neon project `echowell`, branch `main` | DEP-005, DEP-030, DEP-031 |
 | `APP_ENV` / `PIPELINE_PROFILE` | `local` / `test_v0_1` | `staging` / `test_v0_1` | `production` / `production` | TRD 15 §4.1, ENV-050 |

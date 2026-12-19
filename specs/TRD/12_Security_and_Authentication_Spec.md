@@ -224,11 +224,11 @@ Legend: Y = allowed; — = refused (401 for wrong credential type, 403 `FORBIDDE
     X-Frame-Options = "DENY"
     Referrer-Policy = "no-referrer"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://echowell-api.onrender.com https://echowell-backend-production.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://echowell-api-rraf.onrender.com https://echowell-backend-production.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 ```
 
 The `connect-src` origins are the Render default (`onrender.com`) domains of the staging and production API web services, which
-are `echowell-api.onrender.com` and `echowell-backend-production.onrender.com`
+are `echowell-api-rraf.onrender.com` and `echowell-backend-production.onrender.com`
 (TRD 15 §4.5 step 3; Render derives them from the service names `echowell-api` and `echowell-backend-production`). They are exactly the
 values of NEXT_PUBLIC_API_BASE_URL (an origin, TRD 21) of the two Netlify sites; if Render assigns other names,
 the recorded names replace both entries here and in TRD 15 in the same change. Local development (`next dev` on :3000 against
@@ -434,7 +434,7 @@ its own. Every action matches `^[a-z_]+(\.[a-z_]+){1,2}$`, which TRD 20 enforces
 - Failed-login rows are written in their own short transaction because the login request itself does not commit other changes.
 - For tests, create users with a reduced argon2 memory cost only via a test-only settings override; never weaken production parameters.
 - Pitfall: Render's edge sets `X-Forwarded-For`; without `--proxy-headers` every client appears as the proxy and the login limit would lock everyone out together.
-- Pitfall: the only permitted `allow_origin_regex` is CORS_ORIGIN_REGEX of TRD 21, set in staging only to the anchored Netlify deploy-preview pattern `^https://deploy-preview-\d+--echowell-und-staging\.netlify\.app$` of the staging site (deploy previews call the staging API, TRD 15 DEP-054); it is refused in production (TRD 21 ENV-012). Every other allowed origin is an exact entry of CORS_ORIGINS.
+- Pitfall: the only permitted `allow_origin_regex` is CORS_ORIGIN_REGEX of TRD 21, set in staging only to the anchored Netlify deploy-preview pattern `^https://deploy-preview-\d+--echowell-cwfg\.netlify\.app$` of the staging site (deploy previews call the staging API, TRD 15 DEP-054); it is refused in production (TRD 21 ENV-012). Every other allowed origin is an exact entry of CORS_ORIGINS.
 
 ## 9. Open Questions
 

@@ -6,7 +6,7 @@ FEAT-089 protects the interim production database and makes every deploy reversi
 
 Status: Not Started in BACKLOG.md §10. Per TRD 24 D-180 the backups, restore drill and rollback rehearsal are carried out as Block 5 validation activities on the deployed interim stack, so these test cases are the runbook the team follows. Cases marked **Hosted** use placeholders (`<PRODUCTION_API_BASE_URL>`, `<STAGING_API_BASE_URL>`, `<STAGING_FRONTEND_URL>`, `<production direct URL>`, `<restore-drill app URL>`, `<restore-drill migrator URL>`). Nothing here migrates or re-seeds an environment (TRD 24 D-170): the drill writes only to the temporary `restore-drill` branch, and the rollback rehearsal is run on staging and ends in the state it started from.
 
-Note: FEAT-089 does not say on which environment the rollback is rehearsed. To leave the working production deployment unchanged (D-170), TC-089-06 rehearses on staging (`echowell-und-staging`, `echowell-api`, `echowell-nightly-staging`); the same actions apply to `echowell-und`, `echowell-backend-production` and `echowell-nightly-production` in a real incident.
+Note: FEAT-089 does not say on which environment the rollback is rehearsed. To leave the working production deployment unchanged (D-170), TC-089-06 rehearses on staging (`echowell-cwfg`, `echowell-api`, `echowell-nightly-staging`); the same actions apply to `echowell-und`, `echowell-backend-production` and `echowell-nightly-production` in a real incident.
 
 ## Preconditions
 
@@ -97,7 +97,7 @@ Run only when a release containing a migration is planned (no migration is creat
 | Step | Action | Expected Result |
 |---|---|---|
 | 1 | Record the starting state: staging health `version` A, `echowell-build` meta of `<STAGING_FRONTEND_URL>/login` B; identify in Render → `echowell-api` → Events the previous successful deploy with SHA A′ and confirm `git diff --name-only A′ A -- backend/alembic/versions` is empty | A, B, A′ recorded; no migration between A′ and A |
-| 2 | Start the timer. Netlify → `echowell-und-staging` → Deploys → the deploy before the current one → "Publish deploy" | Netlify shows that deploy as published |
+| 2 | Start the timer. Netlify → `echowell-cwfg` → Deploys → the deploy before the current one → "Publish deploy" | Netlify shows that deploy as published |
 | 3 | Render → `echowell-api` → Events → deploy A′ → "Rollback"; then the same for `echowell-nightly-staging` | Both show a rollback deploy in progress, then live |
 | 4 | Poll `curl -s "<STAGING_API_BASE_URL>/health"` and the `/login` meta | `version` = A′; meta = the previous frontend build SHA |
 | 5 | Stop the timer | Elapsed time ≤ 10 minutes (DEP-085); recorded |

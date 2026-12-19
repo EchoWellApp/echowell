@@ -21,8 +21,8 @@ Written in Block 3 checkpoint 8 (Phase 14A, FEAT-084..FEAT-087). **No deployment
 | Aspect | local | staging | production |
 |---|---|---|---|
 | Git source | working tree | `main`, every merge (platform integrations) | a `main` commit released by `deploy-production.yml` (manual, approved, tag `vX.Y.Z`) |
-| Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-und-staging` (production branch `main`, auto publish, deploy previews) | Netlify site `echowell-und` (builds stopped; published only by `deploy-production.yml`) |
-| Backend | uvicorn :8000 (Compose) | Render project `echowell`, environment `staging`: web service `echowell-api` (existing, `https://echowell-api.onrender.com`) and cron job `echowell-nightly-staging`; auto-deploy "After CI checks pass" | Render environment `production`: web service `echowell-backend-production` and cron job `echowell-nightly-production`; auto-deploy off |
+| Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-cwfg` (production branch `main`, auto publish, deploy previews) | Netlify site `echowell-und` (builds stopped; published only by `deploy-production.yml`) |
+| Backend | uvicorn :8000 (Compose) | Render project `echowell`, environment `staging`: web service `echowell-api` (existing, `https://echowell-api-rraf.onrender.com`) and cron job `echowell-nightly-staging`; auto-deploy "After CI checks pass" | Render environment `production`: web service `echowell-backend-production` and cron job `echowell-nightly-production`; auto-deploy off |
 | Database | `postgres:16-alpine`, volume `pgdata` | Neon project `echowell`, database branch `staging` | Neon project `echowell`, database branch `main` |
 | APP_ENV / PIPELINE_PROFILE | `local` / `test_v0_1` | `staging` / `test_v0_1` | `production` / `production` |
 | Region | — | Render `ohio` (US East, D-156), Neon `aws-us-east-1` | same |
@@ -96,7 +96,7 @@ Dashboard-only settings (DEP-044), set and recorded in Phase 10:
 | Setting | Where | Value |
 |---|---|---|
 | Project and environments | Render → Projects | project `echowell`, environments `staging` and `production`; each service assigned to its environment |
-| Existing staging web service | `echowell-api` | kept, not recreated (D-154); moved from Free to Starter (D-157); its origin `https://echowell-api.onrender.com` is the staging API origin in the GitHub variables and the CSP |
+| Existing staging web service | `echowell-api` | kept, not recreated (D-154); moved from Free to Starter (D-157); its origin `https://echowell-api-rraf.onrender.com` is the staging API origin in the GitHub variables and the CSP |
 | Secret values | each environment group / web service | DATABASE_URL, SENTRY_DSN (group); DATABASE_MIGRATION_URL, DATABASE_READONLY_URL (staging only), JWT_SECRET (web service) |
 | Auto-deploy | staging services | "After CI checks pass"; production services: off |
 | Notifications | Workspace → Notifications | e-mail on failed deploys and service failures to the DevOps owner |
@@ -113,7 +113,7 @@ Both sites are built from `/netlify.toml` (base `frontend/`, command `node scrip
 
 | Site | Builds | Site variables (all deploy contexts) |
 |---|---|---|
-| `echowell-und-staging` | production branch `main`, auto publishing on; branch deploys off; deploy previews on for PRs; the ignore command skips builds without changes under `frontend/` or to `netlify.toml` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-api.onrender.com`, `NEXT_PUBLIC_APP_ENV=staging` |
+| `echowell-cwfg` | production branch `main`, auto publishing on; branch deploys off; deploy previews on for PRs; the ignore command skips builds without changes under `frontend/` or to `netlify.toml` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-api-rraf.onrender.com`, `NEXT_PUBLIC_APP_ENV=staging` |
 | `echowell-und` | **builds stopped**; branch deploys and deploy previews off; published only by `deploy-production.yml` (`netlify deploy --build --prod`); its site ID is the GitHub variable `NETLIFY_PRODUCTION_SITE_ID` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-backend-production.onrender.com`, `NEXT_PUBLIC_APP_ENV=production` |
 
 If a site name is taken, the actual name is recorded here and in the GitHub variables. Netlify variables hold only `NEXT_PUBLIC_*`, `NODE_VERSION` and `NEXT_TELEMETRY_DISABLED` (TPS-011); deploy previews never get the production backend URL (DEP-054).
@@ -147,7 +147,7 @@ TRD 15 §4.9, reproduced verbatim:
 1. Open a PR from a short-lived `feat/...`, `fix/...`, `docs/...` or `chore/...` branch directly to `main` (TRD 18 GIT-012); CI (TRD 16) must be green and the PR approved; Netlify posts a deploy preview of the staging site pointing to the staging backend.
 2. Merge the PR into `main`.
 3. Render `staging` waits until the commit's GitHub checks pass ("After CI checks pass"), builds `backend/Dockerfile` for the web service and the cron job, runs the pre-deploy command `alembic upgrade head`, starts uvicorn and switches traffic once the health check passes.
-4. Netlify builds and publishes the staging site `echowell-und-staging` from `main`.
+4. Netlify builds and publishes the staging site `echowell-cwfg` from `main`.
 5. GitHub Actions `deploy-staging.yml` (TRD 16 §4.4, triggered by the push to `main`) waits until `GET /api/v1/health` reports `version` = merged SHA, re-seeds the staging database if DEP-074 applies, and runs the staging smoke tests (DEP-080).
 6. The algorithm lead reviews the staging dashboard (Resident list filters 10 / 2 / 2 / 6, R09 chart with the alarm) before that commit is chosen for a production release.
 
