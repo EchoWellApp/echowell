@@ -83,7 +83,7 @@ flowchart LR
     NS --> RS --> DS
   end
   subgraph Production
-    NP[Netlify production echowell-und.netlify.app]
+    NP[Netlify production echowell-prod.netlify.app]
     RP[Render env production / web service echowell-backend-production]
     DP[(Neon database branch main)]
     NP --> RP --> DP
@@ -101,7 +101,7 @@ flowchart LR
 | Aspect | local | staging | production |
 |---|---|---|---|
 | Git source | working tree | `main` (every merge, automatic) | a `main` commit chosen for a release (`deploy-production.yml`, manual, approved, tagged `vX.Y.Z`) |
-| Frontend | `next dev` on :3000 (container) | Netlify site `echowell-cwfg` (production branch `main`, auto-publish) + deploy previews of PRs | Netlify site `echowell-und` (builds stopped; published only by `deploy-production.yml`) |
+| Frontend | `next dev` on :3000 (container) | Netlify site `echowell-cwfg` (production branch `main`, auto-publish) + deploy previews of PRs | Netlify site `echowell-prod` (builds stopped; published only by `deploy-production.yml`) |
 | Backend | uvicorn :8000 with `--reload` (container) | Render project `echowell`, environment `staging`, web service `echowell-api` + cron job `echowell-nightly-staging` (branch `main`, auto-deploy "After CI checks pass") | Render project `echowell`, environment `production`, web service `echowell-backend-production` + cron job `echowell-nightly-production` (auto-deploy off; deployed only by `deploy-production.yml`) |
 | Database | `postgres:16-alpine` container, volume `pgdata` | Neon project `echowell`, database branch `staging` | Neon project `echowell`, database branch `main` |
 | APP_ENV | `local` | `staging` | `production` |
@@ -112,7 +112,7 @@ flowchart LR
 | ID | Requirement | Priority | Trace | Verification |
 |---|---|---|---|---|
 | DEP-001 | The system shall be deployable to exactly three named environments: `local`, `staging`, `production`, identified at runtime by APP_ENV. | Must | BR-17, SRC-01, TRD 21 | Inspection |
-| DEP-002 | The production frontend shall be published to the Netlify production site `echowell-und` only by a manual run of the release workflow `deploy-production.yml` (§4.10, TRD 16 §4.5) for a chosen `main` commit; the production site's builds are stopped, so no push or merge builds or publishes it (TRD 24 D-99). | Must | BR-17, SRC-01, D-99 | Demo |
+| DEP-002 | The production frontend shall be published to the Netlify production site `echowell-prod` only by a manual run of the release workflow `deploy-production.yml` (§4.10, TRD 16 §4.5) for a chosen `main` commit; the production site's builds are stopped, so no push or merge builds or publishes it (TRD 24 D-99). | Must | BR-17, SRC-01, D-99 | Demo |
 | DEP-003 | The production backend (FastAPI with the `analytics/` package) and its nightly cron job shall be deployed to the Render `production` environment only by `deploy-production.yml` (a Render API deploy of the released `main` commit, `commitId` = released SHA); auto-deploy is off for both production services (D-99, D-153). | Must | BR-17, SRC-01, D-99 | Demo |
 | DEP-004 | Every merge to `main` shall deploy staging automatically: the Netlify staging site `echowell-cwfg` (production branch `main`) and the Render `staging` environment (branch `main`, auto-deploy "After CI checks pass") through the platform GitHub integrations. There is no `staging` Git branch; the repository has only `main` and short-lived feature branches (TRD 18 §4.2, D-99). | Must | BR-17, contract §13, D-99 | Demo |
 | DEP-005 | Production shall use the Neon project `echowell` default database branch `main`; staging shall use the Neon child database branch `staging` of the same project (Neon database branches, not Git branches); no environment shall share a database with another. | Must | BR-16, SRC-01 | Inspection |
@@ -346,7 +346,7 @@ Procedure:
 
 Two Netlify sites are built from the same repository, one per environment (D-99):
 
-1. In Netlify (team-owned team, TRD 22) "Add new site → Import from Git" → `EchoWellApp/echowell` twice: the staging site `echowell-cwfg` and the production site `echowell-und` (if a name is taken, record the actual name in `docs/deployment.md` and in the GitHub variables of TRD 16 §4.9).
+1. In Netlify (team-owned team, TRD 22) "Add new site → Import from Git" → `EchoWellApp/echowell` twice: the staging site `echowell-cwfg` and the production site `echowell-prod` (if a name is taken, record the actual name in `docs/deployment.md` and in the GitHub variables of TRD 16 §4.9).
 2. Build settings of both sites (also in `/netlify.toml`): base directory `frontend/`, build command `node scripts/check-csp.mjs && npm run build` (TRD 12 SEC-070), publish directory `.next`, Node version 20, plugin `@netlify/plugin-nextjs`.
 3. Staging site: production branch `main` with auto publishing on (every merge to `main` deploys staging); branch deploys off; deploy previews on for pull requests.
 4. Production site: builds stopped ("Stop builds"), branch deploys and deploy previews off, so no Git event builds or publishes it; it is published only by `deploy-production.yml` with the Netlify CLI (`netlify deploy --build --prod`) from the checked-out release commit (§4.10). Record its site ID in the GitHub variable `NETLIFY_PRODUCTION_SITE_ID`.

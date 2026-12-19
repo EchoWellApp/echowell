@@ -21,7 +21,7 @@ Written in Block 3 checkpoint 8 (Phase 14A, FEAT-084..FEAT-087). **No deployment
 | Aspect | local | staging | production |
 |---|---|---|---|
 | Git source | working tree | `main`, every merge (platform integrations) | a `main` commit released by `deploy-production.yml` (manual, approved, tag `vX.Y.Z`) |
-| Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-cwfg` (production branch `main`, auto publish, deploy previews) | Netlify site `echowell-und` (builds stopped; published only by `deploy-production.yml`) |
+| Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-cwfg` (production branch `main`, auto publish, deploy previews) | Netlify site `echowell-prod` (builds stopped; published only by `deploy-production.yml`) |
 | Backend | uvicorn :8000 (Compose) | Render project `echowell`, environment `staging`: web service `echowell-api` (existing, `https://echowell-api-rraf.onrender.com`) and cron job `echowell-nightly-staging`; auto-deploy "After CI checks pass" | Render environment `production`: web service `echowell-backend-production` and cron job `echowell-nightly-production`; auto-deploy off |
 | Database | `postgres:16-alpine`, volume `pgdata` | Neon project `echowell`, database branch `staging` | Neon project `echowell`, database branch `main` |
 | APP_ENV / PIPELINE_PROFILE | `local` / `test_v0_1` | `staging` / `test_v0_1` | `production` / `production` |
@@ -114,7 +114,7 @@ Both sites are built from `/netlify.toml` (base `frontend/`, command `node scrip
 | Site | Builds | Site variables (all deploy contexts) |
 |---|---|---|
 | `echowell-cwfg` | production branch `main`, auto publishing on; branch deploys off; deploy previews on for PRs; the ignore command skips builds without changes under `frontend/` or to `netlify.toml` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-api-rraf.onrender.com`, `NEXT_PUBLIC_APP_ENV=staging` |
-| `echowell-und` | **builds stopped**; branch deploys and deploy previews off; published only by `deploy-production.yml` (`netlify deploy --build --prod`); its site ID is the GitHub variable `NETLIFY_PRODUCTION_SITE_ID` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-backend-production.onrender.com`, `NEXT_PUBLIC_APP_ENV=production` |
+| `echowell-prod` | **builds stopped**; branch deploys and deploy previews off; published only by `deploy-production.yml` (`netlify deploy --build --prod`); its site ID is the GitHub variable `NETLIFY_PRODUCTION_SITE_ID` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-backend-production.onrender.com`, `NEXT_PUBLIC_APP_ENV=production` |
 
 If a site name is taken, the actual name is recorded here and in the GitHub variables. Netlify variables hold only `NEXT_PUBLIC_*`, `NODE_VERSION` and `NEXT_TELEMETRY_DISABLED` (TPS-011); deploy previews never get the production backend URL (DEP-054).
 

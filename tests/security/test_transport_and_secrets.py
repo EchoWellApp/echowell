@@ -44,7 +44,7 @@ def deployed_env(app_env: str, **overrides: str) -> dict[str, str]:
         "DATABASE_URL": TLS_URL,
         "JWT_SECRET": SECRET,
         "PIPELINE_PROFILE": "production",
-        "CORS_ORIGINS": "https://echowell-und.netlify.app",
+        "CORS_ORIGINS": "https://echowell-prod.netlify.app",
         "FACILITY_NAME": "Demo Facility",
         "LOG_FORMAT": "json",
     }
@@ -125,7 +125,7 @@ def _settings(app_env: str, **overrides: object) -> dict[str, object]:
         "database_readonly_url": None,
         "jwt_secret": SECRET,
         "pipeline_profile": "production",
-        "cors_origins": "https://echowell-und.netlify.app",
+        "cors_origins": "https://echowell-prod.netlify.app",
         "facility_name": "Demo Facility",
         "log_format": "json",
     }

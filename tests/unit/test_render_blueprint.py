@@ -86,7 +86,7 @@ MATRIX: dict[str, dict[str, str]] = {
         "LOG_LEVEL": "INFO",
         "LOG_FORMAT": "json",
         "JWT_EXPIRES_MINUTES": "60",
-        "CORS_ORIGINS": "https://echowell-und.netlify.app",
+        "CORS_ORIGINS": "https://echowell-prod.netlify.app",
         "RATE_LIMIT_LOGIN": "5/minute",
         "RATE_LIMIT_INGEST": "600/minute",
         "DATA_SOURCE_LABEL": "demo data (synthetic)",

@@ -22,7 +22,7 @@ TLS_URL = "postgresql+psycopg://app:Pw-cors-test-only@db.example.org/echowell?ss
 SECRET = "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"  # noqa: S105
 WEB = {"staging": "echowell-api", "production": "echowell-backend-production"}
 STAGING_SITE = "https://echowell-cwfg.netlify.app"
-PRODUCTION_SITE = "https://echowell-und.netlify.app"
+PRODUCTION_SITE = "https://echowell-prod.netlify.app"
 ALLOWED = {
     "staging": [STAGING_SITE, "https://deploy-preview-42--echowell-cwfg.netlify.app"],
     "production": [PRODUCTION_SITE],
@@ -30,7 +30,7 @@ ALLOWED = {
 REFUSED = {
     "staging": [
         PRODUCTION_SITE,
-        "https://deploy-preview-42--echowell-und.netlify.app",
+        "https://deploy-preview-42--echowell-prod.netlify.app",
         "https://deploy-preview-x--echowell-cwfg.netlify.app",
         "https://deploy-preview-42--echowell-cwfg.netlify.app.evil.example",
         "http://echowell-cwfg.netlify.app",
@@ -39,7 +39,7 @@ REFUSED = {
     "production": [
         STAGING_SITE,
         "https://deploy-preview-42--echowell-cwfg.netlify.app",
-        "http://echowell-und.netlify.app",
+        "http://echowell-prod.netlify.app",
         "https://evil.example",
     ],
 }

@@ -1,6 +1,6 @@
 # Netlify build configuration (TRD 15 §4.6 outline; FEAT-082). Used by both sites (D-99):
 # staging site `echowell-cwfg` (production branch `main`, deploy previews on) and production
-# site `echowell-und` (builds stopped; published only by deploy-production.yml with the Netlify CLI).
+# site `echowell-prod` (builds stopped; published only by deploy-production.yml with the Netlify CLI).
 # No secrets here (ENV-005, SEC-054).
 
 [build]

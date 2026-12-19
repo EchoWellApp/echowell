@@ -41,7 +41,7 @@ flowchart LR
     NS --> RS --> DS
   end
   subgraph PRD["production (interim: synthetic and team test check-ins only)"]
-    NP["Netlify site echowell-und (builds stopped)"]
+    NP["Netlify site echowell-prod (builds stopped)"]
     RP["Render env production: web service echowell-backend-production + cron job echowell-nightly-production (auto-deploy off)"]
     DP[("Neon branch main, aws-us-east-1")]
     NP --> RP --> DP
@@ -59,7 +59,7 @@ flowchart LR
 | Aspect | local | staging | production (interim) | Source |
 |---|---|---|---|---|
 | Git source | working tree | `main`, automatically on every merge | a `main` commit chosen for a release | DEP-002..DEP-004, D-99 |
-| Frontend | `next dev` :3000 (Compose) | Netlify `echowell-cwfg` (production branch `main`) + PR deploy previews | Netlify `echowell-und`, published only by `deploy-production.yml` | DEP-050..DEP-054 |
+| Frontend | `next dev` :3000 (Compose) | Netlify `echowell-cwfg` (production branch `main`) + PR deploy previews | Netlify `echowell-prod`, published only by `deploy-production.yml` | DEP-050..DEP-054 |
 | Backend | uvicorn :8000 `--reload` | Render project `echowell`, environment `staging`, web service `echowell-api` (`https://echowell-api-rraf.onrender.com`) | Render environment `production`, web service `echowell-backend-production` (`https://echowell-backend-production.onrender.com`) | DEP-040..DEP-045 |
 | Nightly | manual CLI | Render cron job `echowell-nightly-staging`, `0 7,8 * * *` UTC | Render cron job `echowell-nightly-production`, same schedule | DEP-046, DEP-047, D-47 |
 | Database | `postgres:16-alpine`, volume `pgdata` | Neon project `echowell`, branch `staging` | Neon project `echowell`, branch `main` | DEP-005, DEP-030, DEP-031 |
@@ -106,7 +106,7 @@ sequenceDiagram
   participant DS as deploy-staging.yml
   participant Lead as Algorithm lead / required reviewer
   participant DP as deploy-production.yml
-  participant PRD as Production (Netlify echowell-und, Render production)
+  participant PRD as Production (Netlify echowell-prod, Render production)
   Dev->>GH: pull request from feat/... to main
   GH->>CI: required checks (CIC-070)
   Lead->>GH: approve, merge to main

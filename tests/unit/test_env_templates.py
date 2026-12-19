@@ -73,7 +73,7 @@ def deployed_secrets() -> dict[str, str | None]:
         # 16 distinct characters guaranteed: the config's low-entropy rule (len(set(jwt)) < 16) also
         # refuses about one in four `openssl rand -hex 32` values (reported, backend/core/config.py)
         "jwt_secret": "0123456789abcdef" + secrets.token_hex(24),
-        "cors_origins": "https://echowell-und.netlify.app",
+        "cors_origins": "https://echowell-prod.netlify.app",
     }
 
 
