@@ -17,5 +17,7 @@ describe("LossFunnel", () => {
     expect(meterWidth(281, 300)).toBe(93.7);
     expect(meterWidth(267, 300)).toBe(89);
     expect(meterWidth(5, 0)).toBe(0);
+    // several check-ins a day can pass Expected (issue #64): the meter stays full
+    expect(meterWidth(43, 7)).toBe(100);
   });
 });

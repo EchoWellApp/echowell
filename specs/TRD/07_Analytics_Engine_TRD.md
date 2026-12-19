@@ -407,8 +407,8 @@ Internal `AnalyticsSummary` shapes (engine output; `backend/services/analytics_s
 
 | Part | Shape | SRC-05 expected value |
 |---|---|---|
-| `kpis.checkins_received` | `{value: n, expected: d, percent: pct}` | 281 of 300, 94% |
-| `kpis.used_for_scoring` | `{value: usable, expected: d, percent}` (usable = status usable, incl. baseline sessions) | 267 of 300, 89% |
+| `kpis.checkins_received` | `{value: n, expected: d, percent: pct}`; n = resident-days in the period with at least one received record, so several check-ins on one day count once and n ≤ d (issue #64) | 281 of 300, 94% |
+| `kpis.used_for_scoring` | `{value: usable, expected: d, percent}`; usable = resident-days with at least one record of status usable (incl. baseline sessions) | 267 of 300, 89% |
 | `kpis.baselines_formed` | `{value, total, forming: [codes], restarts: {code: n}, note}`; value = active residents whose current epoch has a formed baseline; restarts = current epoch number − 1 where > 0; note = "<forming codes> still forming; <code> restarted once\|<n> times" | 9 of 10, note "R08 still forming; R07 restarted once" |
 | `kpis.alarms_raised` | `{value, residents: [codes], not_reviewed: n, note}`; alerts (not superseded) whose `local_date` is in the period; note = codes joined ", " + "; " + the review state of TRD 11 UX-355 (the only wording source: "not reviewed yet" for 1 alarm, "neither reviewed yet" for 2, "none reviewed yet" for ≥ 3 when none is reviewed, "<k> not reviewed yet" when some are, "reviewed" / "both reviewed" / "all reviewed" when none is outstanding; with 0 alarms the note is "none in this period") | 2, "R09, R10; neither reviewed yet" |
 | `daily_series[]` | one item per local day: `{local_date, used, set_aside, quarantined, missed, silent_device_codes}` (TRD 19 `DailySeriesPoint`); missed = missing_resident + missing_device_gap ledger rows; duplicates excluded; silent_device_codes = devices with a device_silent data alert covering that day (the UI renders "<Mon D>: <device> silent", TRD 11 UX-358) | Oct 12: used 8, missed 2, silent_device_codes ["D02"] (rendered "Oct 12: D02 silent"); Σ of all segments over 30 days = 300 |

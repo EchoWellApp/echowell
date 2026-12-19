@@ -14,9 +14,11 @@ export interface LossFunnelProps {
   funnel: Funnel;
 }
 
-/** Filled width in percent of Expected, one decimal (93.7, 89.7, 89). */
+/** Filled width in percent of Expected, one decimal (93.7, 89.7, 89). The funnel counts check-ins,
+ * and a resident can check in more than once a day, so a step can pass Expected: the meter then
+ * stays full instead of spilling out of its track (issue #64). */
 export const meterWidth = (value: number, expected: number) =>
-  expected > 0 ? Number(((value / expected) * 100).toFixed(1)) : 0;
+  expected > 0 ? Math.min(100, Number(((value / expected) * 100).toFixed(1))) : 0;
 
 export function LossFunnel({ funnel: f }: LossFunnelProps) {
   const rows = [
