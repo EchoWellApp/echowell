@@ -4,7 +4,8 @@
 # Dashboard-only settings (project `echowell` with environments `staging` and `production`, secret
 # values, notifications, Blueprint sync) are listed in docs/deployment.md.
 # Staging: the existing web service `echowell-api` (https://echowell-api-rraf.onrender.com, D-154),
-# auto-deploy "After CI checks pass". Production: `echowell-backend-production`, auto-deploy off,
+# auto-deploy "On commit" (Dec 20, 2026: "After CI checks pass" deadlocked with the deploy-staging.yml
+# wait job, itself a check on the commit; see docs/deployment.md). Production: `echowell-backend-production`, auto-deploy off,
 # deployed only by deploy-production.yml through the Render API (D-99, D-155).
 # Region `ohio` (US East) for every service: the region of `echowell-api`, fixed at creation (D-156).
 # GIT_SHA is not a variable: the backend reads Render's RENDER_GIT_COMMIT when GIT_SHA is unset (TRD 21 §4.2).
@@ -45,7 +46,9 @@ services:
     runtime: docker
     repo: https://github.com/EchoWellApp/echowell
     branch: main
-    autoDeployTrigger: checksPass # "After CI checks pass" (DEP-043)
+    # "On commit": every merge to main has passed the pull request's CI already. "After CI checks pass"
+    # waited on deploy-staging.yml's wait job, which waits on this deploy, so neither finished (Dec 20, 2026).
+    autoDeployTrigger: commit
     region: ohio # region of echowell-api (D-156); a region cannot be changed
     plan: starter
     numInstances: 1
@@ -72,7 +75,7 @@ services:
     runtime: docker
     repo: https://github.com/EchoWellApp/echowell
     branch: main
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: commit # as echowell-api above
     region: ohio # region of echowell-api (D-156); a region cannot be changed
     plan: starter
     schedule: "0 7,8 * * *" # UTC; the job runs only at facility-local 02:xx (DEP-047)

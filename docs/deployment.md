@@ -22,7 +22,7 @@ Written in Block 3 checkpoint 8 (Phase 14A, FEAT-084..FEAT-087). **No deployment
 |---|---|---|---|
 | Git source | working tree | `main`, every merge (platform integrations) | a `main` commit released by `deploy-production.yml` (manual, approved, tag `vX.Y.Z`) |
 | Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-cwfg` (production branch `main`, auto publish, deploy previews) | Netlify site `echowell-prod` (builds stopped; published only by `deploy-production.yml`) |
-| Backend | uvicorn :8000 (Compose) | Render project `echowell`, environment `staging`: web service `echowell-api` (existing, `https://echowell-api-rraf.onrender.com`) and cron job `echowell-nightly-staging`; auto-deploy "After CI checks pass" | Render environment `production`: web service `echowell-backend-production` and cron job `echowell-nightly-production`; auto-deploy off |
+| Backend | uvicorn :8000 (Compose) | Render project `echowell`, environment `staging`: web service `echowell-api` (existing, `https://echowell-api-rraf.onrender.com`) and cron job `echowell-nightly-staging`; auto-deploy "On commit" | Render environment `production`: web service `echowell-backend-production` and cron job `echowell-nightly-production`; auto-deploy off |
 | Database | `postgres:16-alpine`, volume `pgdata` | Neon project `echowell`, database branch `staging` | Neon project `echowell`, database branch `main` |
 | APP_ENV / PIPELINE_PROFILE | `local` / `test_v0_1` | `staging` / `test_v0_1` | `production` / `production` |
 | Region | — | Render `ohio` (US East, D-156), Neon `aws-us-east-1` | same |
@@ -98,7 +98,7 @@ Dashboard-only settings (DEP-044), set and recorded in Phase 10:
 | Project and environments | Render → Projects | project `echowell`, environments `staging` and `production`; each service assigned to its environment |
 | Existing staging web service | `echowell-api` | kept, not recreated (D-154); moved from Free to Starter (D-157); its origin `https://echowell-api-rraf.onrender.com` is the staging API origin in the GitHub variables and the CSP |
 | Secret values | each environment group / web service | DATABASE_URL, SENTRY_DSN (group); DATABASE_MIGRATION_URL, DATABASE_READONLY_URL (staging only), JWT_SECRET (web service) |
-| Auto-deploy | staging services | "After CI checks pass"; production services: off |
+| Auto-deploy | staging services | "On commit" (see the note under step 3 of the release flow); production services: off |
 | Notifications | Workspace → Notifications | e-mail on failed deploys and service failures to the DevOps owner |
 | Outbound IP ranges | service → Connect → Outbound | recorded in Phase 10 (not used for allow-listing on Neon Free) |
 | Custom domain | — | none (OQ-07); platform default domains only |
@@ -146,7 +146,7 @@ TRD 15 §4.9, reproduced verbatim:
 
 1. Open a PR from a short-lived `feat/...`, `fix/...`, `docs/...` or `chore/...` branch directly to `main` (TRD 18 GIT-012); CI (TRD 16) must be green and the PR approved; Netlify posts a deploy preview of the staging site pointing to the staging backend.
 2. Merge the PR into `main`.
-3. Render `staging` waits until the commit's GitHub checks pass ("After CI checks pass"), builds `backend/Dockerfile` for the web service and the cron job, runs the pre-deploy command `alembic upgrade head`, starts uvicorn and switches traffic once the health check passes.
+3. Render `staging` deploys the merge commit ("On commit"; it was "After CI checks pass" until Dec 20, 2026: Render then waits for every GitHub check on the commit, including the `wait-for-staging` job of `deploy-staging.yml`, which itself waits for Render, so neither finished and Render skipped the commit). Every merge has passed the pull request's CI first, and `deploy-staging.yml` still verifies the deployed commit and runs the smoke tests. Render then builds `backend/Dockerfile` for the web service and the cron job, runs the pre-deploy command `alembic upgrade head`, starts uvicorn and switches traffic once the health check passes.
 4. Netlify builds and publishes the staging site `echowell-cwfg` from `main`.
 5. GitHub Actions `deploy-staging.yml` (TRD 16 §4.4, triggered by the push to `main`) waits until `GET /api/v1/health` reports `version` = merged SHA, re-seeds the staging database if DEP-074 applies, and runs the staging smoke tests (DEP-080).
 6. The algorithm lead reviews the staging dashboard (Resident list filters 10 / 2 / 2 / 6, R09 chart with the alarm) before that commit is chosen for a production release.
