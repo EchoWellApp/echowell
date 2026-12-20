@@ -61,10 +61,14 @@ jobs:
           STAGING_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
           STAGING_FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL }}
         run: |
-          frontend_sha="$(git log -1 --format=%H "$EXPECTED_SHA" -- frontend netlify.toml)"
-          echo "expected SHA $EXPECTED_SHA; latest frontend/netlify.toml commit ${frontend_sha:-none}"
+          # --first-parent: the commit on main that brought the change in (the merge commit), which is
+          # what a skipped platform build keeps serving; a plain path-limited log returns the PR's own
+          # commit instead. Backend paths = the Render buildFilter in render.yaml (keep in sync).
+          frontend_sha="$(git log -1 --first-parent --format=%H "$EXPECTED_SHA" -- frontend netlify.toml)"
+          backend_sha="$(git log -1 --first-parent --format=%H "$EXPECTED_SHA" -- backend analytics database alembic.ini)"
+          echo "expected SHA $EXPECTED_SHA; latest frontend commit ${frontend_sha:-none}; latest backend commit ${backend_sha:-none}"
           python3 tests/smoke/wait_for_deploy.py --sha "$EXPECTED_SHA" \
-            --api-base-url "$STAGING_API_BASE_URL" \
+            --api-base-url "$STAGING_API_BASE_URL" --backend-sha "${backend_sha:-$EXPECTED_SHA}" \
             --frontend-url "$STAGING_FRONTEND_URL" --frontend-sha "${frontend_sha:-$EXPECTED_SHA}" \
             --interval 15 --timeout 900
 

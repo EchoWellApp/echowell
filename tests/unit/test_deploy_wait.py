@@ -47,3 +47,29 @@ def test_wait_accepts_previous_frontend_build(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(w, "frontend_build", lambda _url: "abc1234")
     args = w.parse_args(["--sha", SHA, "--frontend-url", "https://s", "--frontend-sha", "abc1234"])
     assert w.wait(args, sleep=lambda _s: None) == 0
+
+
+@pytest.mark.req("FEAT-086-FR-02", "CIC-040")
+def test_wait_accepts_previous_backend_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A frontend-only merge: Render's build filter skips the backend, which keeps serving the last
+    # merge that touched backend paths.
+    monkeypatch.setattr(w, "backend_version", lambda _url: "abc1234")
+    args = w.parse_args(["--sha", SHA, "--api-base-url", "https://x", "--backend-sha", "abc1234"])
+    assert w.wait(args, sleep=lambda _s: None) == 0
+
+
+@pytest.mark.req("FEAT-086-FR-02", "CIC-040")
+def test_wait_still_rejects_other_backend_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The fallback accepts only the named commit, not any older build.
+    monkeypatch.setattr(w, "backend_version", lambda _url: "older99")
+    args = w.parse_args(
+        ["--sha", SHA, "--api-base-url", "https://x", "--backend-sha", "abc1234", "--timeout", "0"]
+    )
+    assert w.wait(args, sleep=lambda _s: None) == 1
+
+
+@pytest.mark.req("FEAT-086-FR-02", "CIC-040")
+def test_wait_without_backend_sha_needs_exact_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(w, "backend_version", lambda _url: "abc1234")
+    args = w.parse_args(["--sha", SHA, "--api-base-url", "https://x", "--timeout", "0"])
+    assert w.wait(args, sleep=lambda _s: None) == 1
