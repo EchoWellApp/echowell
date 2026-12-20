@@ -35,7 +35,7 @@ def _matrix() -> dict[str, dict[str, str]]:
     rows: dict[str, dict[str, str]] = {}
     for line in section.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 6 or not re.match(r"^(GET|POST|PATCH) /", cells[0]):
+        if len(cells) != 6 or not re.match(r"^(GET|POST|PATCH|DELETE) /", cells[0]):
             continue
         endpoint = cells[0]
         if "text/csv" in endpoint and "JSON or" not in endpoint:

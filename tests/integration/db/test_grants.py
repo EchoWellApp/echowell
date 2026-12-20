@@ -62,8 +62,8 @@ def test_readonly_reads_everything_but_credentials(app_conn: Connection) -> None
         )
     ).scalars()
     for table in tables:
-        if table in ("users", "api_keys"):
-            continue
+        if table in ("users", "api_keys", "user_passkeys", "user_recovery_codes"):
+            continue  # credentials (TRD 12 §4.3a: passkey keys and recovery-code hashes)
         assert _privileges(app_conn, "echowell_readonly", table) == {"SELECT"}, table
     for table, column in (("users", "password_hash"), ("api_keys", "key_hash")):
         allowed = app_conn.execute(

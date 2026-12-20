@@ -55,6 +55,10 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(Text(), nullable=False)
     role: Mapped[UserRole] = mapped_column(USER_ROLE, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean(), server_default=text("true"), nullable=False)
+    # TRD 12 §4.3a: true while the user has at least one passkey (migration 0007)
+    mfa_enabled: Mapped[bool] = mapped_column(
+        Boolean(), server_default=text("false"), nullable=False
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False

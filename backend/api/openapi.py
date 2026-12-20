@@ -56,7 +56,8 @@ _PROBLEM = {"application/problem+json": {"schema": {"$ref": "#/components/schema
 _REQUEST_ID = {"X-Request-ID": {"$ref": "#/components/headers/XRequestID"}}
 ERROR_RESPONSES: dict[str, tuple[str, str]] = {
     "401": ("Unauthorized", "NOT_AUTHENTICATED | INVALID_CREDENTIALS | TOKEN_EXPIRED | "
-                            "TOKEN_INVALID | API_KEY_INVALID"),
+                            "TOKEN_INVALID | API_KEY_INVALID | MFA_REQUIRED | "
+                            "PASSKEY_INVALID"),
     "403": ("Forbidden", "FORBIDDEN | DEVICE_KEY_MISMATCH"),
     "404": ("NotFound", "*_NOT_FOUND"),
     "409": ("Conflict", "ALERT_CLOSED | EMAIL_ALREADY_EXISTS | LAST_ADMIN | "

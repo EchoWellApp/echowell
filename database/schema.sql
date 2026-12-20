@@ -767,6 +767,36 @@ CREATE TABLE public.staff_notes (
 );
 
 --
+-- Name: user_passkeys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_passkeys (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    credential_id bytea NOT NULL,
+    public_key bytea NOT NULL,
+    sign_count bigint DEFAULT 0 NOT NULL,
+    label text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_used_at timestamp with time zone,
+    CONSTRAINT user_passkeys_label_ck CHECK (((char_length(label) >= 1) AND (char_length(label) <= 60))),
+    CONSTRAINT user_passkeys_sign_count_ck CHECK ((sign_count >= 0))
+);
+
+--
+-- Name: user_recovery_codes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_recovery_codes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    code_hash text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    used_at timestamp with time zone,
+    CONSTRAINT user_recovery_codes_hash_ck CHECK ((code_hash ~ '^[0-9a-f]{64}$'::text))
+);
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -780,6 +810,7 @@ CREATE TABLE public.users (
     last_login_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    mfa_enabled boolean DEFAULT false NOT NULL,
     CONSTRAINT users_display_name_ck CHECK (((char_length(display_name) >= 1) AND (char_length(display_name) <= 120))),
     CONSTRAINT users_email_format_ck CHECK (((email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text) AND (char_length(email) <= 254))),
     CONSTRAINT users_email_lower_ck CHECK ((email = lower(email))),
@@ -1077,6 +1108,34 @@ ALTER TABLE ONLY public.staff_notes
 
 ALTER TABLE ONLY public.staff_notes
     ADD CONSTRAINT staff_notes_supersedes_uq UNIQUE (supersedes_id);
+
+--
+-- Name: user_passkeys user_passkeys_credential_id_uq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_passkeys
+    ADD CONSTRAINT user_passkeys_credential_id_uq UNIQUE (credential_id);
+
+--
+-- Name: user_passkeys user_passkeys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_passkeys
+    ADD CONSTRAINT user_passkeys_pkey PRIMARY KEY (id);
+
+--
+-- Name: user_recovery_codes user_recovery_codes_hash_uq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_recovery_codes
+    ADD CONSTRAINT user_recovery_codes_hash_uq UNIQUE (code_hash);
+
+--
+-- Name: user_recovery_codes user_recovery_codes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_recovery_codes
+    ADD CONSTRAINT user_recovery_codes_pkey PRIMARY KEY (id);
 
 --
 -- Name: users users_email_uq; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1463,6 +1522,18 @@ CREATE INDEX staff_notes_author_idx ON public.staff_notes USING btree (author_us
 --
 
 CREATE INDEX staff_notes_resident_created_idx ON public.staff_notes USING btree (resident_id, created_at DESC);
+
+--
+-- Name: user_passkeys_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX user_passkeys_user_idx ON public.user_passkeys USING btree (user_id);
+
+--
+-- Name: user_recovery_codes_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX user_recovery_codes_user_idx ON public.user_recovery_codes USING btree (user_id);
 
 --
 -- Name: alerts alerts_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
@@ -1931,6 +2002,20 @@ ALTER TABLE ONLY public.staff_notes
     ADD CONSTRAINT staff_notes_supersedes_id_fkey FOREIGN KEY (supersedes_id) REFERENCES public.staff_notes(id) ON DELETE RESTRICT;
 
 --
+-- Name: user_passkeys user_passkeys_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_passkeys
+    ADD CONSTRAINT user_passkeys_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT;
+
+--
+-- Name: user_recovery_codes user_recovery_codes_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_recovery_codes
+    ADD CONSTRAINT user_recovery_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT;
+
+--
 -- Name: SCHEMA public; Type: ACL; Schema: -; Owner: -
 --
 
@@ -2162,6 +2247,18 @@ GRANT SELECT ON TABLE public.scores TO echowell_readonly;
 
 GRANT SELECT,INSERT ON TABLE public.staff_notes TO echowell_app;
 GRANT SELECT ON TABLE public.staff_notes TO echowell_readonly;
+
+--
+-- Name: TABLE user_passkeys; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.user_passkeys TO echowell_app;
+
+--
+-- Name: TABLE user_recovery_codes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.user_recovery_codes TO echowell_app;
 
 --
 -- Name: TABLE users; Type: ACL; Schema: public; Owner: -

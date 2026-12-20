@@ -12,9 +12,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { startAuthentication } from "@simplewebauthn/browser";
 import * as api from "@/services/api";
 import { clearToken, getExp, getToken, restoreToken, setToken } from "./auth";
-import type { Role } from "./types";
+import type { Role, Token } from "./types";
 
 export interface AuthUser {
   id: string;
@@ -28,7 +29,11 @@ export interface AuthState {
   user: AuthUser | null;
   /** True after "Sign out", which navigates to /login itself (FE-058; no `next` redirect). */
   signedOutByUser?: boolean;
-  signIn(email: string, password: string): Promise<void>;
+  /** Resolves `{ mfaRequired: true }` when the passkey step comes next (TRD 12 §4.3a). */
+  signIn(email: string, password: string): Promise<{ mfaRequired: boolean }>;
+  /** The passkey step: the device asks for its own PIN, fingerprint or face. */
+  verifyPasskey(): Promise<void>;
+  verifyRecoveryCode(code: string): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -102,9 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadMe, scheduleExpiry]);
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      const token = await api.login(email, password);
+  const accept = useCallback(
+    (token: Token) => {
       setToken(token.access_token);
       scheduleExpiry();
       const u = token.user;
@@ -116,6 +120,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient, scheduleExpiry],
   );
 
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const token = await api.login(email, password);
+      if (token.mfa_required) {
+        setToken(token.access_token); // reaches only the passkey step until it succeeds
+        return { mfaRequired: true };
+      }
+      accept(token);
+      return { mfaRequired: false };
+    },
+    [accept],
+  );
+
+  const verifyPasskey = useCallback(async () => {
+    const { options, challenge_token } = await api.passkeyAuthenticationOptions();
+    const credential = await startAuthentication({
+      optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"],
+    });
+    accept(await api.verifyPasskey(credential, challenge_token));
+  }, [accept]);
+
+  const verifyRecoveryCode = useCallback(
+    async (code: string) => accept(await api.verifyRecoveryCode(code)),
+    [accept],
+  );
+
   const signOut = useCallback(async () => {
     await api.logout();
     setSignedOutByUser(true);
@@ -124,8 +154,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reset, router]);
 
   const value = useMemo(
-    () => ({ status, user, signedOutByUser, signIn, signOut }),
-    [status, user, signedOutByUser, signIn, signOut],
+    () => ({
+      status,
+      user,
+      signedOutByUser,
+      signIn,
+      verifyPasskey,
+      verifyRecoveryCode,
+      signOut,
+    }),
+    [status, user, signedOutByUser, signIn, verifyPasskey, verifyRecoveryCode, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

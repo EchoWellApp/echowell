@@ -40,6 +40,47 @@ class Token(ResponseModel):
     token_type: Literal["bearer"]
     expires_in: int = Field(examples=[3600])
     user: User
+    mfa_required: bool = Field(
+        default=False,
+        description="true: sign in with the passkey next (TRD 12 §4.3a); this token reaches only "
+        "the passkey sign-in, recovery-code, me and logout endpoints",
+    )
+
+
+class PasskeyOptions(ResponseModel):
+    """WebAuthn options for the browser and the signed challenge to send back (TRD 12 §4.3a)."""
+
+    options: dict[str, object]
+    challenge_token: str
+
+
+class PasskeyRegistration(RequestModel):
+    credential: dict[str, object]
+    challenge_token: str = Field(min_length=1, max_length=2048)
+    label: str = Field(min_length=1, max_length=60, description="which device, e.g. Laptop")
+
+
+class PasskeyAssertion(RequestModel):
+    credential: dict[str, object]
+    challenge_token: str = Field(min_length=1, max_length=2048)
+
+
+class RecoveryCodeRequest(RequestModel):
+    code: str = Field(min_length=10, max_length=20)
+
+
+class Passkey(ResponseModel):
+    id: uuid.UUID
+    label: str
+    created_at: datetime
+    last_used_at: datetime | None
+
+
+class PasskeyAdded(ResponseModel):
+    passkey: Passkey
+    recovery_codes: list[str] | None = Field(
+        description="shown once, only when the first passkey turns sign-in protection on"
+    )
 
 
 class UserCreate(RequestModel):

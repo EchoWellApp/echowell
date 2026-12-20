@@ -35,6 +35,10 @@ class AuditAction(StrEnum):
     AUTH_LOGIN_SUCCEEDED = "auth.login.succeeded"
     AUTH_LOGIN_FAILED = "auth.login.failed"
     AUTH_LOGOUT = "auth.logout"
+    AUTH_PASSKEY_ADDED = "auth.passkey.added"
+    AUTH_PASSKEY_REMOVED = "auth.passkey.removed"
+    AUTH_MFA_SUCCEEDED = "auth.mfa.succeeded"
+    AUTH_MFA_FAILED = "auth.mfa.failed"
     INGEST_BATCH_RECEIVED = "ingest.batch.received"
     NOTE_CREATED = "note.created"
     ALERT_REVIEWED = "alert.reviewed"
@@ -63,6 +67,10 @@ DETAIL_KEYS: dict[AuditAction, frozenset[str]] = {
     AuditAction.AUTH_LOGIN_SUCCEEDED: frozenset(),
     AuditAction.AUTH_LOGIN_FAILED: frozenset({"email", "reason"}),
     AuditAction.AUTH_LOGOUT: frozenset(),
+    AuditAction.AUTH_PASSKEY_ADDED: frozenset({"label"}),
+    AuditAction.AUTH_PASSKEY_REMOVED: frozenset({"label"}),
+    AuditAction.AUTH_MFA_SUCCEEDED: frozenset({"method"}),
+    AuditAction.AUTH_MFA_FAILED: frozenset({"method"}),
     AuditAction.INGEST_BATCH_RECEIVED: frozenset(
         {"source", "record_count", "accepted", "rejected", "duplicates", "pipeline_run_id"}
     ),

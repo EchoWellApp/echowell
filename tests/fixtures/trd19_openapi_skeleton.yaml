@@ -56,6 +56,72 @@ paths:
       responses:
         "200": {description: Current user, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
+  /auth/passkeys:
+    get:
+      tags: [auth]
+      operationId: listPasskeys
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: Passkeys of the current user, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Passkey"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      tags: [auth]
+      operationId: addPasskey
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/PasskeyRegistration"}}}}
+      responses:
+        "201": {description: Passkey added, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/PasskeyAdded"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+  /auth/passkeys/{id}:
+    delete:
+      tags: [auth]
+      operationId: removePasskey
+      security: [{bearerAuth: []}]
+      parameters: [{$ref: "#/components/parameters/IdPath"}]
+      responses:
+        "204": {description: Passkey removed, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /auth/passkeys/registration-options:
+    post:
+      tags: [auth]
+      operationId: passkeyRegistrationOptions
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: Options for navigator.credentials.create, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/PasskeyOptions"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /auth/passkeys/authentication-options:
+    post:
+      tags: [auth]
+      operationId: passkeyAuthenticationOptions
+      security: [{bearerAuth: []}]
+      responses:
+        "200": {description: Options for navigator.credentials.get, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/PasskeyOptions"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /auth/passkeys/verify:
+    post:
+      tags: [auth]
+      operationId: verifyPasskey
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/PasskeyAssertion"}}}}
+      responses:
+        "200": {description: Token after the passkey step, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/Token"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+  /auth/recovery-codes/verify:
+    post:
+      tags: [auth]
+      operationId: verifyRecoveryCode
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/RecoveryCodeRequest"}}}}
+      responses:
+        "200": {description: Token after a recovery code, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/Token"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
   /config/ui:
     get:
       tags: [config]
@@ -613,6 +679,48 @@ components:
         token_type: {type: string, const: bearer}
         expires_in: {type: integer, examples: [3600]}
         user: {$ref: "#/components/schemas/User"}
+        mfa_required: {type: boolean, default: false, description: "true: sign in with the passkey next (TRD 12 §4.3a)"}
+    PasskeyOptions:
+      type: object
+      required: [options, challenge_token]
+      properties:
+        options: {type: object}
+        challenge_token: {type: string}
+    PasskeyRegistration:
+      type: object
+      additionalProperties: false
+      required: [credential, challenge_token, label]
+      properties:
+        credential: {type: object}
+        challenge_token: {type: string, minLength: 1, maxLength: 2048}
+        label: {type: string, minLength: 1, maxLength: 60}
+    PasskeyAssertion:
+      type: object
+      additionalProperties: false
+      required: [credential, challenge_token]
+      properties:
+        credential: {type: object}
+        challenge_token: {type: string, minLength: 1, maxLength: 2048}
+    RecoveryCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string, minLength: 10, maxLength: 20}
+    Passkey:
+      type: object
+      required: [id, label, created_at, last_used_at]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        created_at: {type: string, format: date-time}
+        last_used_at: {type: [string, "null"], format: date-time}
+    PasskeyAdded:
+      type: object
+      required: [passkey, recovery_codes]
+      properties:
+        passkey: {$ref: "#/components/schemas/Passkey"}
+        recovery_codes: {type: [array, "null"], items: {type: string}}
 
     # ---------- ingest ----------
     IngestRecord:

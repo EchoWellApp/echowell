@@ -28,6 +28,7 @@ from backend.core.errors import (
     AppError,
     ForbiddenError,
     InvalidQueryParameterError,
+    MfaRequiredError,
     NotAuthenticatedError,
 )
 from backend.core.logging import set_context
@@ -209,6 +210,18 @@ def check_access(principal: Principal, endpoint: str, request: Request, audit: A
         )
 
 
+# Endpoints a password-only token of a user with a passkey may still reach (TRD 12 §4.3a).
+MFA_EXEMPT = frozenset(
+    {
+        "GET /auth/me",
+        "POST /auth/logout",
+        "POST /auth/passkeys/authentication-options",
+        "POST /auth/passkeys/verify",
+        "POST /auth/recovery-codes/verify",
+    }
+)
+
+
 def authorize(endpoint: str) -> Callable[..., Principal]:
     """Dependency applying the `PERMISSIONS[endpoint]` row (SEC-040; API-012..API-015)."""
     access = PERMISSIONS[endpoint]
@@ -223,10 +236,16 @@ def authorize(endpoint: str) -> Callable[..., Principal]:
     ) -> Principal:
         if access.roles and credentials is not None:
             try:
-                user = auth_service.current_user(session, settings, credentials.credentials)
+                user, claims = auth_service.current_user_and_claims(
+                    session, settings, credentials.credentials
+                )
             except AppError as exc:
                 exc.headers = {**exc.headers, **BEARER_CHALLENGE}
                 raise
+            if user.mfa_enabled and not claims.mfa and endpoint not in MFA_EXEMPT:
+                raise MfaRequiredError(  # TRD 12 §4.3a
+                    "Sign in with your passkey to continue.", headers=BEARER_CHALLENGE
+                )
             set_context(actor=ActorType.USER.value, user_id=str(user.id))
             if user.role.value not in access.roles:
                 _deny(audit, request, ActorType.USER, str(user.id), "Not allowed for this role.")

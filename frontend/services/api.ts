@@ -17,6 +17,9 @@ import type {
   Health,
   IngestBatch,
   IngestBatchAccepted,
+  Passkey,
+  PasskeyAdded,
+  PasskeyOptions,
   PipelineRun,
   PipelineRunAccepted,
   PipelineRunList,
@@ -123,6 +126,7 @@ interface RequestOptions {
   timeoutMs?: number;
   auth?: boolean;
   okStatuses?: number[]; // non-2xx statuses whose body is the result (GET /health 503)
+  keepTokenOn401?: boolean; // a refused passkey or code must not sign the user out
 }
 
 async function send(path: string, options: RequestOptions = {}): Promise<Response> {
@@ -156,7 +160,7 @@ async function send(path: string, options: RequestOptions = {}): Promise<Respons
   }
   if (!res.ok && !options.okStatuses?.includes(res.status)) {
     const error = await toApiError(res, requestId);
-    if (res.status === 401 && token) {
+    if (res.status === 401 && token && !options.keepTokenOn401) {
       clearToken();
       onUnauthorized?.();
     }
@@ -194,6 +198,36 @@ export async function logout(): Promise<void> {
   }
 }
 export const getMe = () => json<User>("/auth/me");
+
+// Passkeys and recovery codes (TRD 12 §4.3a)
+export const getPasskeys = () => json<Passkey[]>("/auth/passkeys");
+export const passkeyRegistrationOptions = () =>
+  json<PasskeyOptions>("/auth/passkeys/registration-options", { method: "POST" });
+export const addPasskey = (credential: unknown, challengeToken: string, label: string) =>
+  json<PasskeyAdded>("/auth/passkeys", {
+    method: "POST",
+    body: { credential, challenge_token: challengeToken, label },
+    keepTokenOn401: true,
+  });
+export const removePasskey = (id: string) =>
+  json<void>(`/auth/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const passkeyAuthenticationOptions = () =>
+  json<PasskeyOptions>("/auth/passkeys/authentication-options", {
+    method: "POST",
+    keepTokenOn401: true,
+  });
+export const verifyPasskey = (credential: unknown, challengeToken: string) =>
+  json<Token>("/auth/passkeys/verify", {
+    method: "POST",
+    body: { credential, challenge_token: challengeToken },
+    keepTokenOn401: true,
+  });
+export const verifyRecoveryCode = (recoveryCode: string) =>
+  json<Token>("/auth/recovery-codes/verify", {
+    method: "POST",
+    body: { code: recoveryCode },
+    keepTokenOn401: true,
+  });
 export const getUiConfig = () => json<UiConfig>("/config/ui");
 
 // Residents

@@ -27,4 +27,5 @@ export const queryKeys = {
   adminRun: (id: string) => ["admin", "run", id] as const,
   adminBatch: (id: string) => ["admin", "batch", id] as const,
   health: () => ["health"] as const,
+  passkeys: () => ["auth", "passkeys"] as const,
 };

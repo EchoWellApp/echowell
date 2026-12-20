@@ -101,12 +101,20 @@ class TokenClaims:
     user_id: uuid.UUID
     role: str
     jti: str
+    mfa: bool = False  # the passkey (or a recovery code) was used for this sign-in (TRD 12 §4.3a)
 
 
 def create_access_token(
-    user_id: uuid.UUID, role: str, secret: str, expires_minutes: int, now: datetime | None = None
+    user_id: uuid.UUID,
+    role: str,
+    secret: str,
+    expires_minutes: int,
+    now: datetime | None = None,
+    *,
+    mfa: bool = False,
 ) -> str:
-    """HS256 JWT with `sub role iat exp jti iss aud` (SEC-030, SEC-031); no refresh token."""
+    """HS256 JWT with `sub role iat exp jti iss aud` and `mfa` (SEC-030, SEC-031, TRD 12
+    §4.3a); no refresh token."""
     issued = now or datetime.now(UTC)
     claims = {
         "sub": str(user_id),
@@ -116,6 +124,7 @@ def create_access_token(
         "jti": str(uuid.uuid4()),
         "iss": JWT_ISSUER,
         "aud": JWT_AUDIENCE,
+        "mfa": mfa,
     }
     return jwt.encode(claims, secret, algorithm=JWT_ALGORITHM)
 
@@ -127,7 +136,12 @@ def decode_access_token(token: str, secret: str) -> TokenClaims:
             token, secret, algorithms=[JWT_ALGORITHM], audience=JWT_AUDIENCE, issuer=JWT_ISSUER,
             options={"require": ["sub", "exp", "iat", "jti", "iss", "aud"]},
         )  # fmt: skip
-        return TokenClaims(uuid.UUID(claims["sub"]), str(claims.get("role", "")), claims["jti"])
+        return TokenClaims(
+            uuid.UUID(claims["sub"]),
+            str(claims.get("role", "")),
+            claims["jti"],
+            mfa=claims.get("mfa") is True,
+        )
     except jwt.ExpiredSignatureError:
         raise TokenExpiredError("The access token has expired.") from None
     except (jwt.InvalidTokenError, ValueError, TypeError):

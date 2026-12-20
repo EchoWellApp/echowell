@@ -42,6 +42,8 @@ CATALOGUE: dict[str, tuple[int, str]] = {
     "INVALID_CREDENTIALS": (401, "Invalid email or password"),
     "TOKEN_EXPIRED": (401, "Token expired"),
     "TOKEN_INVALID": (401, "Token invalid"),
+    "MFA_REQUIRED": (401, "Passkey sign-in required"),
+    "PASSKEY_INVALID": (401, "Passkey not verified"),
     "API_KEY_INVALID": (401, "API key invalid"),
     "FORBIDDEN": (403, "Not allowed for this role"),
     "DEVICE_KEY_MISMATCH": (403, "API key not valid for this device"),
@@ -153,6 +155,18 @@ class TokenExpiredError(AppError):
 
 class TokenInvalidError(AppError):
     code = "TOKEN_INVALID"
+
+
+class MfaRequiredError(AppError):
+    """The user has a passkey and this token has not passed the passkey step (TRD 12 §4.3a)."""
+
+    code = "MFA_REQUIRED"
+
+
+class PasskeyInvalidError(AppError):
+    """A passkey or recovery code could not be verified (TRD 12 §4.3a)."""
+
+    code = "PASSKEY_INVALID"
 
 
 class ApiKeyInvalidError(AppError):

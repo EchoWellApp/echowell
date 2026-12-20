@@ -94,16 +94,23 @@ def login(
         token_type="bearer",  # noqa: S106 - the OAuth token type, not a secret
         expires_in=settings.jwt_expires_minutes * 60,
         user=UserDto.model_validate(user),
+        mfa_required=user.mfa_enabled,  # TRD 12 §4.3a: the passkey step comes next
     )
 
 
 def current_user(session: Session, settings: Settings, token: str) -> User:
     """The active user named by a valid token; the role is read from the database (SEC-034)."""
+    return current_user_and_claims(session, settings, token)[0]
+
+
+def current_user_and_claims(
+    session: Session, settings: Settings, token: str
+) -> tuple[User, security.TokenClaims]:
     claims = security.decode_access_token(token, _secret(settings))
     user = UserRepository(session).get(claims.user_id)
     if user is None or not user.active:
         raise TokenInvalidError("The access token is not valid.")
-    return user
+    return user, claims
 
 
 def logout(session: Session, user: User, ip: str | None) -> None:
