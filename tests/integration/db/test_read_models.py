@@ -142,10 +142,22 @@ def test_activity_counts_exclude_duplicates_and_count_missed(world: World) -> No
     _ledger(world, "R02", _day(12), "missing_device_gap", "D02")
     _ledger(world, "R02", _day(13), "checked_in")
     counts = rm.activity_counts(world.session, [_resident(world, "R02")], AS_OF)
-    assert counts[world.residents["R02"]] == rm.ActivityCounts(2, 1, 1, 2)
+    assert counts[world.residents["R02"]] == rm.ActivityCounts(2, 1, 1, 2, used_days=2)
     # Outside the 30-day window (as of Nov 5 the window starts Oct 7).
     later = rm.activity_counts(world.session, [_resident(world, "R02")], date(2026, 11, 5))
     assert later[world.residents["R02"]] == rm.ActivityCounts(0, 0, 0, 1)
+
+
+@pytest.mark.req("DB-041", "UX-063")
+def test_used_days_count_days_not_check_ins(world: World) -> None:
+    """Several usable check-ins on one day count as one used day (issue #64)."""
+    epoch = world.epoch("R02", "D02")
+    _processed(world, "R02", "D02", _day(2), "usable", epoch, ordinal=1, hour=9)
+    _processed(world, "R02", "D02", _day(2), "usable", epoch, ordinal=2, hour=18)
+    _processed(world, "R02", "D02", _day(3), "usable", epoch, ordinal=3)
+    _processed(world, "R02", "D02", _day(4), "set_aside", epoch)
+    counts = rm.activity_counts(world.session, [_resident(world, "R02")], AS_OF)
+    assert counts[world.residents["R02"]] == rm.ActivityCounts(3, 1, 0, 0, used_days=2)
 
 
 @pytest.mark.req("DB-041", "D-42")
@@ -298,9 +310,9 @@ def _check_seed_values(session: Session) -> None:
     devices = {d.device_code: d.id for d in session.scalars(select(Device))}
     counts = rm.activity_counts(session, residents.values(), AS_OF)
     by_code = {code: counts[r.id] for code, r in residents.items()}
-    assert by_code["R02"] == rm.ActivityCounts(24, 0, 0, 6)
-    assert by_code["R03"] == rm.ActivityCounts(22, 7, 0, 1)
-    assert by_code["R08"] == rm.ActivityCounts(13, 5, 0, 12)
+    assert by_code["R02"] == rm.ActivityCounts(24, 0, 0, 6, used_days=24)
+    assert by_code["R03"] == rm.ActivityCounts(22, 7, 0, 1, used_days=22)
+    assert by_code["R08"] == rm.ActivityCounts(13, 5, 0, 12, used_days=13)
     assert sum(c.missed for c in by_code.values()) == 19
     last = rm.last_checkin(session, [residents["R09"].id])[residents["R09"].id]
     assert f"{last.astimezone(ZoneInfo(TZ)):%Y-%m-%d %H:%M}" == "2026-10-30 14:28"

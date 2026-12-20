@@ -23,11 +23,11 @@ AS_OF = "2026-10-30T20:00:00Z"
 DEFAULT_ORDER = ["R09", "R10", "R03", "R08", "R01", "R02", "R04", "R05", "R06", "R07"]
 # Table 4.9-B: device, last check-in (local time), used · set aside · held back · missed
 ROWS = {
-    "R09": ("D09", "14:28", [30, 0, 0, 0]), "R10": ("D10", "14:39", [30, 0, 0, 0]),
-    "R03": ("D02", "14:19", [22, 7, 0, 1]), "R08": ("D08", "14:28", [13, 5, 0, 12]),
-    "R01": ("D01", "14:07", [30, 0, 0, 0]), "R02": ("D02", "14:55", [24, 0, 0, 6]),
-    "R04": ("D04", "14:17", [30, 0, 0, 0]), "R05": ("D05", "14:40", [28, 0, 2, 0]),
-    "R06": ("D06", "14:38", [30, 0, 0, 0]), "R07": ("D07B", "14:52", [30, 0, 0, 0]),
+    "R09": ("D09", "14:28", [30, 0, 0, 0, 30]), "R10": ("D10", "14:39", [30, 0, 0, 0, 30]),
+    "R03": ("D02", "14:19", [22, 7, 0, 1, 22]), "R08": ("D08", "14:28", [13, 5, 0, 12, 13]),
+    "R01": ("D01", "14:07", [30, 0, 0, 0, 30]), "R02": ("D02", "14:55", [24, 0, 0, 6, 24]),
+    "R04": ("D04", "14:17", [30, 0, 0, 0, 30]), "R05": ("D05", "14:40", [28, 0, 2, 0, 28]),
+    "R06": ("D06", "14:38", [30, 0, 0, 0, 30]), "R07": ("D07B", "14:52", [30, 0, 0, 0, 30]),
 }  # fmt: skip
 DATA_ALERTS = [
     ("baseline_stalled", "R08", "R08 · baseline stuck at 13 of 16",
@@ -228,7 +228,7 @@ def test_pages_agree_for_the_same_as_of(ui: TierB) -> None:
     for code, counts in rows.items():
         b = by_resident[code]
         assert [b["used_days"], b["set_aside_days"], b["quarantined_days"], b["missed_days"]] == [
-            counts["used"],
+            counts["used_days"],
             counts["set_aside"],
             counts["quarantined"],
             counts["missed"],

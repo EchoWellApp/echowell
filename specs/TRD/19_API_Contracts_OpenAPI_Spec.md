@@ -256,7 +256,7 @@ Example (test_v0_1, as of 2026-10-30 15:00 CDT; rows R09, R03, R08 and R07 shown
      "baseline_restarted_on": null, "restart_cause": null,
      "baseline_progress": {"n_usable": 16, "n_required": 16},
      "last_checkin_at": "2026-10-30T19:28:04Z", "last_checkin_local": "2026-10-30T14:28:04-05:00",
-     "last_30_days": {"used": 30, "set_aside": 0, "quarantined": 0, "missed": 0}},
+     "last_30_days": {"used": 30, "set_aside": 0, "quarantined": 0, "missed": 0, "used_days": 30}},
     {"resident_code": "R03", "cohort": "longitudinal", "resident_status": "active", "device_code": "D02",
      "device_shared": true, "previous_device_code": null, "status": "no_alarm",
      "needs_attention": true, "attention_reasons": ["high_set_aside"], "alarm_since": null,
@@ -264,7 +264,7 @@ Example (test_v0_1, as of 2026-10-30 15:00 CDT; rows R09, R03, R08 and R07 shown
      "baseline_restarted_on": null, "restart_cause": null,
      "baseline_progress": {"n_usable": 16, "n_required": 16},
      "last_checkin_at": "2026-10-30T19:19:17Z", "last_checkin_local": "2026-10-30T14:19:17-05:00",
-     "last_30_days": {"used": 22, "set_aside": 7, "quarantined": 0, "missed": 1}},
+     "last_30_days": {"used": 22, "set_aside": 7, "quarantined": 0, "missed": 1, "used_days": 22}},
     {"resident_code": "R08", "cohort": "longitudinal", "resident_status": "active", "device_code": "D08",
      "device_shared": false, "previous_device_code": null, "status": "baseline_forming",
      "needs_attention": true, "attention_reasons": ["baseline_stalled"], "alarm_since": null,
@@ -272,7 +272,7 @@ Example (test_v0_1, as of 2026-10-30 15:00 CDT; rows R09, R03, R08 and R07 shown
      "baseline_restarted_on": null, "restart_cause": null,
      "baseline_progress": {"n_usable": 13, "n_required": 16},
      "last_checkin_at": "2026-10-30T19:28:26Z", "last_checkin_local": "2026-10-30T14:28:26-05:00",
-     "last_30_days": {"used": 13, "set_aside": 5, "quarantined": 0, "missed": 12}},
+     "last_30_days": {"used": 13, "set_aside": 5, "quarantined": 0, "missed": 12, "used_days": 13}},
     {"resident_code": "R07", "cohort": "longitudinal", "resident_status": "active", "device_code": "D07B",
      "device_shared": false, "previous_device_code": "D07", "status": "no_alarm",
      "needs_attention": false, "attention_reasons": [], "alarm_since": null,
@@ -280,7 +280,7 @@ Example (test_v0_1, as of 2026-10-30 15:00 CDT; rows R09, R03, R08 and R07 shown
      "baseline_restarted_on": "2026-10-13", "restart_cause": "device",
      "baseline_progress": {"n_usable": 16, "n_required": 16},
      "last_checkin_at": "2026-10-30T19:52:57Z", "last_checkin_local": "2026-10-30T14:52:57-05:00",
-     "last_30_days": {"used": 30, "set_aside": 0, "quarantined": 0, "missed": 0}}
+     "last_30_days": {"used": 30, "set_aside": 0, "quarantined": 0, "missed": 0, "used_days": 30}}
   ],
   "total": 10, "limit": 50, "offset": 0
 }
@@ -326,7 +326,7 @@ it is `open`; `restart_cause` is the restart cause of the current epoch (TRD 06 
   "last_checkin_at": "2026-10-30T19:28:04Z",
   "last_checkin_local": "2026-10-30T14:28:04-05:00",
   "window": {"from": "2026-10-01", "to": "2026-10-30", "days": 30},
-  "last_30_days": {"used": 30, "set_aside": 0, "quarantined": 0, "missed": 0},
+  "last_30_days": {"used": 30, "set_aside": 0, "quarantined": 0, "missed": 0, "used_days": 30},
   "explanation": {"compared_with": "own_baseline", "alarm_crossed_on": "2026-10-21", "still_above_line": true,
                   "baseline_restarted_on": null, "baseline_n_usable": 16, "baseline_n_required": 16}
 }
@@ -1297,12 +1297,13 @@ components:
         offset: {type: integer, minimum: 0}
     Last30Days:
       type: object
-      required: [used, set_aside, quarantined, missed]
+      required: [used, set_aside, quarantined, missed, used_days]
       properties:
         used: {type: integer, minimum: 0}
         set_aside: {type: integer, minimum: 0}
         quarantined: {type: integer, minimum: 0}
         missed: {type: integer, minimum: 0, description: missing_resident + missing_device_gap}
+        used_days: {type: integer, minimum: 0, description: "local days with at least one usable check-in; at most window.days"}
     DateWindow:
       type: object
       required: [from, to, days]

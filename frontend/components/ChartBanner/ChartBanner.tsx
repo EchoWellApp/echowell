@@ -34,7 +34,10 @@ export function ChartBanner({ resident, meta, residentCode }: ChartBannerProps) 
             ? formatDateTimeShort(resident.last_checkin_at, m.facility_tz, m.as_of)
             : CHART_NO_CHECKINS,
         ],
-        [CHART_FACT.usable, bannerUsableText(resident.last_30_days.used, resident.window.days)],
+        [
+          CHART_FACT.usable,
+          bannerUsableText(resident.last_30_days.used_days, resident.window.days),
+        ],
         [CHART_FACT.baseline, bannerBaselineText(resident.baseline)],
       ]
     : [

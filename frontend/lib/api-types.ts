@@ -1165,6 +1165,8 @@ export interface components {
             quarantined: number;
             set_aside: number;
             used: number;
+            /** @description local days with at least one usable check-in; at most window.days */
+            used_days: number;
         };
         LoginRequest: {
             /** Format: email */

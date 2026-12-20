@@ -9,7 +9,11 @@ const tiles = () =>
 
 describe("CheckinCounts", () => {
   it("shows the four counts with their labels", () => {
-    render(<CheckinCounts counts={{ used: 13, set_aside: 5, quarantined: 0, missed: 12 }} />);
+    render(
+      <CheckinCounts
+        counts={{ used: 13, set_aside: 5, quarantined: 0, missed: 12, used_days: 13 }}
+      />,
+    );
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Check-ins, last 30 days");
     expect(tiles()).toEqual([
       "13 Used",

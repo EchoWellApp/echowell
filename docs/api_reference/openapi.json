@@ -2599,13 +2599,19 @@
           "used": {
             "minimum": 0,
             "type": "integer"
+          },
+          "used_days": {
+            "description": "local days with at least one usable check-in; at most window.days",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
           "used",
           "set_aside",
           "quarantined",
-          "missed"
+          "missed",
+          "used_days"
         ],
         "type": "object"
       },
@@ -6637,7 +6643,8 @@
                             "missed": 0,
                             "quarantined": 0,
                             "set_aside": 0,
-                            "used": 30
+                            "used": 30,
+                            "used_days": 30
                           },
                           "last_checkin_at": "2026-10-30T19:28:04Z",
                           "last_checkin_local": "2026-10-30T14:28:04-05:00",
@@ -6668,7 +6675,8 @@
                             "missed": 1,
                             "quarantined": 0,
                             "set_aside": 7,
-                            "used": 22
+                            "used": 22,
+                            "used_days": 22
                           },
                           "last_checkin_at": "2026-10-30T19:19:17Z",
                           "last_checkin_local": "2026-10-30T14:19:17-05:00",
@@ -6699,7 +6707,8 @@
                             "missed": 12,
                             "quarantined": 0,
                             "set_aside": 5,
-                            "used": 13
+                            "used": 13,
+                            "used_days": 13
                           },
                           "last_checkin_at": "2026-10-30T19:28:26Z",
                           "last_checkin_local": "2026-10-30T14:28:26-05:00",
@@ -6728,7 +6737,8 @@
                             "missed": 0,
                             "quarantined": 0,
                             "set_aside": 0,
-                            "used": 30
+                            "used": 30,
+                            "used_days": 30
                           },
                           "last_checkin_at": "2026-10-30T19:52:57Z",
                           "last_checkin_local": "2026-10-30T14:52:57-05:00",
@@ -6858,7 +6868,8 @@
                         "missed": 0,
                         "quarantined": 0,
                         "set_aside": 0,
-                        "used": 30
+                        "used": 30,
+                        "used_days": 30
                       },
                       "last_checkin_at": "2026-10-30T19:28:04Z",
                       "last_checkin_local": "2026-10-30T14:28:04-05:00",

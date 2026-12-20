@@ -84,6 +84,9 @@ class Last30Days(ResponseModel):
     set_aside: int = Field(ge=0)
     quarantined: int = Field(ge=0)
     missed: int = Field(ge=0, description="missing_resident + missing_device_gap")
+    used_days: int = Field(
+        ge=0, description="local days with at least one usable check-in; at most window.days"
+    )
 
 
 class ResidentOverviewRow(ResponseModel):
