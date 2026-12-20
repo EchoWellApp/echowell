@@ -1,37 +1,13 @@
-"use client";
-// Login screen (TRD 11 §4.9; brand-only AppHeader + DataBar, FE-023).
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
-import { AppHeader } from "@/components/AppHeader/AppHeader";
-import { DataBar } from "@/components/DataBar/DataBar";
-import { LoginForm } from "@/components/LoginForm/LoginForm";
-import { safeNext } from "@/lib/auth";
-import { useAuth } from "@/lib/AuthProvider";
-import { useDocumentTitle } from "@/lib/hooks";
+// /login route (TRD 11 §4.9). A server file so the page title is set through Next metadata
+// ("Sign in – EchoWell", FE-032, UX-229), which Next keeps in step on client navigation.
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/wording/common";
+import { LoginScreen } from "./LoginScreen";
 
-function LoginContent() {
-  const params = useSearchParams();
-  const router = useRouter();
-  const { status } = useAuth();
-  const next = params.get("next");
-  const reason = params.get("reason") === "expired" ? "expired" : null;
-  useDocumentTitle("Sign in");
-  useEffect(() => {
-    if (status === "signed-in") router.replace(safeNext(next));
-  }, [status, next, router]);
-  return <LoginForm next={next} reason={reason} />;
-}
+export const metadata: Metadata = {
+  title: pageTitle("Sign in"),
+};
 
 export default function LoginPage() {
-  return (
-    <>
-      <AppHeader meta={undefined} active={null} variant="brand-only" />
-      <DataBar meta={undefined} />
-      <main id="main">
-        <Suspense fallback={null}>
-          <LoginContent />
-        </Suspense>
-      </main>
-    </>
-  );
+  return <LoginScreen />;
 }
