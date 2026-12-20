@@ -313,6 +313,8 @@ Error code catalogue (complete; no other codes may be emitted):
 | INVALID_CREDENTIALS | 401 | Invalid email or password | login failure |
 | TOKEN_EXPIRED | 401 | Token expired | JWT `exp` passed |
 | TOKEN_INVALID | 401 | Token invalid | bad signature/claims, user inactive or missing |
+| MFA_REQUIRED | 401 | Passkey sign-in required | the user has a passkey and the token has not passed the passkey step (TRD 12 §4.3a) |
+| PASSKEY_INVALID | 401 | Passkey not verified | a passkey response or recovery code could not be verified (TRD 12 §4.3a) |
 | API_KEY_INVALID | 401 | API key invalid | missing/unknown/inactive key |
 | FORBIDDEN | 403 | Not allowed for this role | role check fails, or API key lacks the required scope |
 | DEVICE_KEY_MISMATCH | 403 | API key not valid for this device | API-040 |

@@ -72,7 +72,8 @@ def test_valid_login_returns_a_bearer_token(api: TestClient, principals: Princip
         token, TEST_JWT_SECRET, algorithms=["HS256"], audience="echowell-dashboard",
         issuer="echowell-api",
     )  # fmt: skip
-    assert set(claims) == {"sub", "role", "iat", "exp", "jti", "iss", "aud"}
+    assert set(claims) == {"sub", "role", "iat", "exp", "jti", "iss", "aud", "mfa"}
+    assert claims["mfa"] is False  # TRD 12 §4.3a: the passkey step sets it
     assert claims["sub"] == str(user.id)
     assert claims["exp"] - claims["iat"] == 3600
     principals.session.refresh(user)

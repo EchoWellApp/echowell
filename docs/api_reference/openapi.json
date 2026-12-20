@@ -162,7 +162,7 @@
             }
           }
         },
-        "description": "NOT_AUTHENTICATED | INVALID_CREDENTIALS | TOKEN_EXPIRED | TOKEN_INVALID | API_KEY_INVALID",
+        "description": "NOT_AUTHENTICATED | INVALID_CREDENTIALS | TOKEN_EXPIRED | TOKEN_INVALID | API_KEY_INVALID | MFA_REQUIRED | PASSKEY_INVALID",
         "headers": {
           "X-Request-ID": {
             "$ref": "#/components/headers/XRequestID"
@@ -2749,6 +2749,124 @@
         ],
         "type": "object"
       },
+      "Passkey": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
+      "PasskeyAdded": {
+        "properties": {
+          "passkey": {
+            "$ref": "#/components/schemas/Passkey"
+          },
+          "recovery_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "shown once, only when the first passkey turns sign-in protection on"
+          }
+        },
+        "required": [
+          "passkey",
+          "recovery_codes"
+        ],
+        "type": "object"
+      },
+      "PasskeyAssertion": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "credential": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "credential",
+          "challenge_token"
+        ],
+        "type": "object"
+      },
+      "PasskeyOptions": {
+        "description": "WebAuthn options for the browser and the signed challenge to send back (TRD 12 \u00a74.3a).",
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "options": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "options",
+          "challenge_token"
+        ],
+        "type": "object"
+      },
+      "PasskeyRegistration": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "credential": {
+            "type": "object"
+          },
+          "label": {
+            "description": "which device, e.g. Laptop",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "credential",
+          "challenge_token",
+          "label"
+        ],
+        "type": "object"
+      },
       "Period": {
         "properties": {
           "days": {
@@ -3059,6 +3177,20 @@
           "duplicate"
         ],
         "type": "string"
+      },
+      "RecoveryCodeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "minLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
       },
       "ReferenceRange": {
         "properties": {
@@ -4000,6 +4132,11 @@
               3600
             ],
             "type": "integer"
+          },
+          "mfa_required": {
+            "default": false,
+            "description": "true: sign in with the passkey next (TRD 12 \u00a74.3a); this token reaches only the passkey sign-in, recovery-code, me and logout endpoints",
+            "type": "boolean"
           },
           "token_type": {
             "const": "bearer",
@@ -5156,6 +5293,294 @@
           }
         ],
         "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys": {
+      "get": {
+        "operationId": "listPasskeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Passkey"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List Passkeys",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "operationId": "addPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyAdded"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add Passkey",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/authentication-options": {
+      "post": {
+        "operationId": "passkeyAuthenticationOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Authentication Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/registration-options": {
+      "post": {
+        "operationId": "passkeyRegistrationOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Registration Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/verify": {
+      "post": {
+        "operationId": "verifyPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyAssertion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Verify Passkey",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/passkeys/{id}": {
+      "delete": {
+        "operationId": "removePasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove Passkey",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/recovery-codes/verify": {
+      "post": {
+        "operationId": "verifyRecoveryCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Verify Recovery Code",
         "tags": [
           "auth"
         ]

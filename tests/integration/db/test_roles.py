@@ -61,7 +61,9 @@ def test_every_table_is_owned_by_the_migrator_group(app_conn: Connection) -> Non
     count = app_conn.execute(
         text("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
     ).scalar_one()
-    assert count == 25  # the 24 tables of TRD 20 §4.6 and alembic_version (PGS-006)
+    # the 24 tables of TRD 20 §4.6, user_passkeys and user_recovery_codes (migration 0007,
+    # TRD 12 §4.3a) and alembic_version (PGS-006)
+    assert count == 27
 
 
 @pytest.mark.req("PGS-005", "DME-003", "FEAT-008-AC-05")

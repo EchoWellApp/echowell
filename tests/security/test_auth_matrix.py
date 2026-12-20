@@ -39,6 +39,15 @@ MATRIX: dict[str, tuple[int, ...]] = {
     "POST /auth/login": (200, 200, 200, 200, 200),
     "GET /auth/me": READ,
     "POST /auth/logout": (401, 401, 204, 204, 204),
+    # passkeys (TRD 12 §4.3a): the bodies below are deliberately unverifiable, so every signed-in
+    # caller gets the refusal of the passkey service, never a role refusal
+    "GET /auth/passkeys": READ,
+    "POST /auth/passkeys/registration-options": READ,
+    "POST /auth/passkeys": (401, 401, 401, 401, 401),
+    "DELETE /auth/passkeys/{id}": (401, 401, 404, 404, 404),
+    "POST /auth/passkeys/authentication-options": (401, 401, 404, 404, 404),
+    "POST /auth/passkeys/verify": (401, 401, 401, 401, 401),
+    "POST /auth/recovery-codes/verify": (401, 401, 401, 401, 401),
     "GET /config/ui": READ,
     "POST /sessions": (401, 201, 401, 401, 401),
     "POST /ingest": (401, 202, 202, 403, 403),
@@ -116,6 +125,7 @@ def _call(endpoint: str, t: Targets, principals: Principals, n: int) -> dict[str
         .replace("/batches/{id}", f"/batches/{t.batch_id}")
         .replace("/runs/{id}", f"/runs/{t.run_id}")
         .replace("/users/{id}", f"/users/{t.user_id}")
+        .replace("/passkeys/{id}", f"/passkeys/{uuid.uuid4()}")
     )
     call: dict[str, Any] = {"method": method, "url": f"/api/v1{path}", "headers": {}}
     if endpoint.endswith("(text/csv)"):
@@ -131,6 +141,9 @@ def _call(endpoint: str, t: Targets, principals: Principals, n: int) -> dict[str
         "POST /users": {"email": f"new-{n}-{uuid.uuid4().hex[:6]}@example.test",
                         "display_name": "New user", "role": "researcher", "password": PASSWORD},
         "PATCH /users/{id}": {"display_name": f"Renamed {n}"},
+        "POST /auth/passkeys": {"credential": {}, "challenge_token": "x", "label": "Laptop"},
+        "POST /auth/passkeys/verify": {"credential": {}, "challenge_token": "x"},
+        "POST /auth/recovery-codes/verify": {"code": "aaaaa-bbbbb"},
     }  # fmt: skip
     if endpoint in bodies:
         call["json"] = bodies[endpoint]

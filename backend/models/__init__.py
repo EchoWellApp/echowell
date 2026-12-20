@@ -60,6 +60,7 @@ from backend.models.epoch import Epoch
 from backend.models.evaluation import EvaluationGroundTruth
 from backend.models.facility import Facility
 from backend.models.ingest_batch import IngestBatch, IngestRejection
+from backend.models.passkey import UserPasskey, UserRecoveryCode
 from backend.models.pipeline_run import PipelineRun
 from backend.models.reference_range import FacilityReferenceRange
 from backend.models.resident import Resident
@@ -128,6 +129,8 @@ __all__ = [
     "SessionStatus",
     "StaffNote",
     "User",
+    "UserPasskey",
+    "UserRecoveryCode",
     "UserRole",
     "sql_list",
 ]

@@ -29,7 +29,7 @@ SAMPLE_VALUES: dict[str, Any] = {
     "code": "FORBIDDEN", "closed_reason": "admin", "kind": "device_silent", "from": "a", "to": "b",
     "epoch_number": 1, "withdrawn_on": "2026-10-20", "row_counts": {}, "residents": 10,
     "devices": 10, "device_assignments": 11, "old_config_hash": "a", "new_config_hash": "b",
-    "pipeline_run_id": None,
+    "pipeline_run_id": None, "label": "Laptop", "method": "passkey",
 }  # fmt: skip
 
 
@@ -50,7 +50,9 @@ def test_every_action_inserts_exactly_one_row(app_session: Session) -> None:
         .group_by(AuditLog.action)
     ).all()
     assert dict(map(tuple, rows)) == {a.value: 1 for a in AuditAction}
-    assert app_session.scalar(select(func.count()).select_from(AuditLog)) == before + 24
+    assert app_session.scalar(select(func.count()).select_from(AuditLog)) == before + len(
+        AuditAction
+    )
 
 
 def _note_with_audit(session: Session, world: World) -> None:

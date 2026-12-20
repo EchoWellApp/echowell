@@ -53,8 +53,8 @@ def test_unknown_action_raises_before_sql(action: str) -> None:
 
 
 @pytest.mark.req("SEC-109")
-def test_vocabulary_has_24_actions() -> None:
-    assert len(AuditAction) == 24
+def test_vocabulary_has_28_actions() -> None:
+    assert len(AuditAction) == 28
     assert set(audit_service.DETAIL_KEYS) == set(AuditAction)
 
 

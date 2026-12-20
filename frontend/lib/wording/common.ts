@@ -101,3 +101,36 @@ export const LOGIN = {
   accounts: "Accounts are created by the EchoWell admin.",
   network: "Could not reach EchoWell. Check your connection and try again.",
 } as const;
+
+// Passkey step and sign-in protection (TRD 12 §4.3a; D-195).
+export const PASSKEY = {
+  stepHeading: "Confirm it's you",
+  stepIntro: "Use your passkey. Your phone or computer will ask for its PIN, fingerprint or face.",
+  usePasskey: "Use passkey",
+  waiting: "Waiting for your device…",
+  failed: "The passkey was not accepted. Try again, or use a recovery code.",
+  useCode: "Use a recovery code instead",
+  codeLabel: "Recovery code",
+  codeSubmit: "Continue",
+  codeWrong: "That recovery code is not valid or was already used.",
+  cancel: "Cancel",
+  sectionHeading: "Sign-in protection",
+  sectionIntro:
+    "A passkey adds a second step when you sign in: your phone or computer asks for its own PIN, fingerprint or face. Delete actions need it.",
+  none: "No passkey yet. Sign-in uses your password only.",
+  on: "Sign-in protection is on.",
+  label: "Device name",
+  labelHint: "For example Laptop or Phone",
+  add: "Add passkey",
+  adding: "Follow the prompt on your device…",
+  addFailed: "The passkey was not added. Try again.",
+  remove: "Remove",
+  removeConfirm: "Remove this passkey? Removing the last one turns sign-in protection off.",
+  lastUsed: "Last used",
+  never: "never",
+  codesHeading: "Your recovery codes",
+  codesIntro:
+    "Save these now; they are shown only once. Each works one time if you lose your device.",
+  codesDone: "I saved them",
+  unsupported: "This browser cannot use passkeys.",
+} as const;
