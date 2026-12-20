@@ -10,9 +10,9 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, Unpack, cast
 
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import CursorResult, Select, delete, func, select
 from sqlalchemy.orm import Session
 
 from backend.models import CusumState, Epoch, ProcessedSession, Resident, Score
@@ -57,7 +57,10 @@ class ScoreRepository:
         return items
 
     def delete_for_resident(self, resident_id: uuid.UUID) -> int:
-        result = self.session.execute(delete(Score).where(Score.resident_id == resident_id))
+        result = cast(
+            "CursorResult[Any]",
+            self.session.execute(delete(Score).where(Score.resident_id == resident_id)),
+        )
         return int(result.rowcount or 0)
 
     def series(self, epoch_id: uuid.UUID) -> list[Score]:
@@ -82,12 +85,13 @@ class ScoreRepository:
         return merged
 
     def delete_cusum_for_resident(self, resident_id: uuid.UUID) -> int:
-        result = self.session.execute(
-            delete(CusumState).where(CusumState.resident_id == resident_id)
+        result = cast(
+            "CursorResult[Any]",
+            self.session.execute(delete(CusumState).where(CusumState.resident_id == resident_id)),
         )
         return int(result.rowcount or 0)
 
-    def _read_query(self, where: ScoreFilter) -> Select[Any]:
+    def _read_query(self, where: ScoreFilter) -> Select[Unpack[tuple[Any, ...]]]:
         query = (
             select(
                 ProcessedSession.session_id, Resident.resident_code, Epoch.epoch_number,

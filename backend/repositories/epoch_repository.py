@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from typing import Any, cast
 
-from sqlalchemy import delete, select
+from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.orm import Session
 
 from backend.models import Epoch
@@ -56,5 +57,7 @@ class EpochRepository:
         ids = list(epoch_ids)
         if not ids:
             return 0
-        result = self.session.execute(delete(Epoch).where(Epoch.id.in_(ids)))
+        result = cast(
+            "CursorResult[Any]", self.session.execute(delete(Epoch).where(Epoch.id.in_(ids)))
+        )
         return int(result.rowcount or 0)

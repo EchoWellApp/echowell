@@ -12,8 +12,9 @@ are no longer deleted, so the purge refuses.
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any, cast
 
-from sqlalchemy import ColumnElement, delete, select, text
+from sqlalchemy import ColumnElement, CursorResult, delete, select, text
 from sqlalchemy.orm import Session
 
 from backend.models import (
@@ -75,7 +76,7 @@ def purge_data(session: Session, resident: Resident, now: datetime) -> dict[str,
     ]
     counts: dict[str, int] = {}
     for name, model, condition in steps:
-        result = session.execute(delete(model).where(condition))
+        result = cast("CursorResult[Any]", session.execute(delete(model).where(condition)))
         counts[name] = int(result.rowcount or 0)
     resident.data_purged_at = now
     session.flush()

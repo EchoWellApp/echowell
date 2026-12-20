@@ -83,17 +83,17 @@ def test_full_run_on_src05(uploaded: Session, runner: PipelineRunner) -> None:
     assert run.config_snapshot["as_of"] == AS_OF.isoformat()
     assert run.config_snapshot["config_hash"] == engine_result().config_hash
     query = text("SELECT session_id, status, reason_text FROM processed_sessions")
-    statuses = sorted(uploaded.execute(query).tuples().all())
+    statuses = sorted(uploaded.execute(query).all())
     assert statuses == sorted((s.record.session_id, s.status, s.reason_text)
                               for s in engine_result().sessions)  # fmt: skip
     counts = dict(uploaded.execute(text(
         "SELECT 'baselines', count(*) FROM baselines UNION ALL SELECT 'scores', count(*) "
         "FROM scores UNION ALL SELECT 'ledger', count(*) FROM day_ledger UNION ALL "
-        "SELECT 'epochs', count(*) FROM epochs")).tuples().all())  # fmt: skip
+        "SELECT 'epochs', count(*) FROM epochs")).all())  # fmt: skip
     assert counts == {"baselines": 180, "scores": 98, "ledger": 300, "epochs": 11}
     stored = dict(uploaded.execute(text(
         "SELECT p.session_id, s.cusum_tally FROM scores s "
-        "JOIN processed_sessions p ON p.id = s.processed_session_id")).tuples().all())  # fmt: skip
+        "JOIN processed_sessions p ON p.id = s.processed_session_id")).all())  # fmt: skip
     assert stored == {s.session_id: s.cusum_tally for s in engine_result().scores}
     alerts = uploaded.execute(
         text("SELECT session_id, status FROM alerts ORDER BY session_id")
@@ -106,7 +106,7 @@ def test_full_run_on_src05(uploaded: Session, runner: PipelineRunner) -> None:
         "R05 · possible other speaker", "R08 · baseline stuck at 13 of 16",
     ]  # fmt: skip
     assert {(a.status, a.first_detected_at) for a in data} == {("open", AS_OF)}
-    days = dict(uploaded.execute(text("SELECT title, days FROM data_alerts")).tuples().all())
+    days = dict(uploaded.execute(text("SELECT title, days FROM data_alerts")).all())
     assert days["D02 · device silent all day"] == [date(2026, 10, 12)]  # D-130
     assert days["R08 · baseline stuck at 13 of 16"] == []
     assert len(days["R03 · many check-ins set aside"]) == 7

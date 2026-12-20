@@ -70,9 +70,7 @@ def test_fk_columns_lead_an_index(migrator_conn: Connection) -> None:
                 "JOIN pg_class t ON t.oid = i.indrelid "
                 "JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = i.indkey[0]"
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     missing = sorted(set(map(tuple, rows)) - leading)
     assert missing == []

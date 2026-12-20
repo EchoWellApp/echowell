@@ -954,6 +954,7 @@ export interface components {
             silent_days_last_30: string[];
             uploaded_on_as_of_date: boolean;
         };
+        /** @example D07B */
         DeviceCode: string;
         DeviceList: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["Device"][];
@@ -1254,16 +1255,22 @@ export interface components {
         };
         PasskeyAssertion: {
             challenge_token: string;
-            credential: Record<string, never>;
+            credential: {
+                [key: string]: unknown;
+            };
         };
         /** @description WebAuthn options for the browser and the signed challenge to send back (TRD 12 §4.3a). */
         PasskeyOptions: {
             challenge_token: string;
-            options: Record<string, never>;
+            options: {
+                [key: string]: unknown;
+            };
         };
         PasskeyRegistration: {
             challenge_token: string;
-            credential: Record<string, never>;
+            credential: {
+                [key: string]: unknown;
+            };
             /** @description which device, e.g. Laptop */
             label: string;
         };
@@ -1358,6 +1365,7 @@ export interface components {
         ReferenceRangeList: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["ReferenceRange"][];
         };
+        /** @example R09 */
         ResidentCode: string;
         ResidentDetail: {
             admitted_on: string | null;
@@ -1464,6 +1472,7 @@ export interface components {
             cusum_k: number;
             items: components["schemas"]["ScoreRow"][];
         };
+        /** @example R09-20261021-01 */
         SessionId: string;
         SetAsideReasons: {
             noise_above_limit: number;

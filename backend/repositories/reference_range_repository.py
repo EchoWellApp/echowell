@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from backend.models import FacilityReferenceRange
@@ -19,7 +20,7 @@ class ReferenceRangeRepository:
         query = (
             select(FacilityReferenceRange)
             .where(FacilityReferenceRange.facility_id == facility_id)
-            .distinct(FacilityReferenceRange.feature_key, FacilityReferenceRange.sex)
+            .ext(distinct_on(FacilityReferenceRange.feature_key, FacilityReferenceRange.sex))
             .order_by(
                 FacilityReferenceRange.feature_key,
                 FacilityReferenceRange.sex,

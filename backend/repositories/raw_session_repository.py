@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import exists, func, insert, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from backend.models import RawSession
@@ -97,7 +98,7 @@ class RawSessionRepository:
         rows = self.session.execute(
             select(RawSession.session_id, RawSession.payload)
             .where(RawSession.session_id.in_(sorted(session_ids)))
-            .distinct(RawSession.session_id)
+            .ext(distinct_on(RawSession.session_id))
             .order_by(RawSession.session_id, RawSession.arrival_seq)
         ).all()
         return {r.session_id: r.payload for r in rows}

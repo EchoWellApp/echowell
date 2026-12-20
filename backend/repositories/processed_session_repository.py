@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from typing import Any, cast
 
-from sqlalchemy import delete, select
+from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.orm import Session
 
 from backend.models import ProcessedSession, SessionStatus
@@ -33,8 +34,11 @@ class ProcessedSessionRepository:
 
     def delete_for_resident(self, resident_id: uuid.UUID) -> int:
         """Remove a resident's rows before re-inserting them; their scores cascade (PGS-010)."""
-        result = self.session.execute(
-            delete(ProcessedSession).where(ProcessedSession.resident_id == resident_id)
+        result = cast(
+            "CursorResult[Any]",
+            self.session.execute(
+                delete(ProcessedSession).where(ProcessedSession.resident_id == resident_id)
+            ),
         )
         return int(result.rowcount or 0)
 
