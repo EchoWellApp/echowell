@@ -21,7 +21,7 @@ Written in Block 3 checkpoint 8 (Phase 14A, FEAT-084..FEAT-087). **No deployment
 | Aspect | local | staging | production |
 |---|---|---|---|
 | Git source | working tree | `main`, every merge (platform integrations) | a `main` commit released by `deploy-production.yml` (manual, approved, tag `vX.Y.Z`) |
-| Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-cwfg` (production branch `main`, auto publish, deploy previews) | Netlify site `echowell-prod` (builds stopped; published only by `deploy-production.yml`) |
+| Frontend | `next dev` :3000 (Compose); `frontend-prod` :3001 (`demo` profile) | Netlify site `echowell-cwfg` (production branch `main`, auto publish; deploy previews off since Dec 20, 2026) | Netlify site `echowell-prod` (builds stopped; published only by `deploy-production.yml`) |
 | Backend | uvicorn :8000 (Compose) | Render project `echowell`, environment `staging`: web service `echowell-api` (existing, `https://echowell-api-rraf.onrender.com`) and cron job `echowell-nightly-staging`; auto-deploy "On commit" | Render environment `production`: web service `echowell-backend-production` and cron job `echowell-nightly-production`; auto-deploy off |
 | Database | `postgres:16-alpine`, volume `pgdata` | Neon project `echowell`, database branch `staging` | Neon project `echowell`, database branch `main` |
 | APP_ENV / PIPELINE_PROFILE | `local` / `test_v0_1` | `staging` / `test_v0_1` | `production` / `production` |
@@ -113,7 +113,7 @@ Both sites are built from `/netlify.toml` (base `frontend/`, command `node scrip
 
 | Site | Builds | Site variables (all deploy contexts) |
 |---|---|---|
-| `echowell-cwfg` | production branch `main`, auto publishing on; branch deploys off; deploy previews on for PRs; the ignore command skips builds without changes under `frontend/` or to `netlify.toml` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-api-rraf.onrender.com`, `NEXT_PUBLIC_APP_ENV=staging` |
+| `echowell-cwfg` | production branch `main`, auto publishing on; branch deploys off; deploy previews off (turned off Dec 20, 2026, to save build credits); the ignore command skips builds without changes under `frontend/` or to `netlify.toml` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-api-rraf.onrender.com`, `NEXT_PUBLIC_APP_ENV=staging` |
 | `echowell-prod` | **builds stopped**; branch deploys and deploy previews off; published only by `deploy-production.yml` (`netlify deploy --build --prod`); its site ID is the GitHub variable `NETLIFY_PRODUCTION_SITE_ID` | `NEXT_PUBLIC_API_BASE_URL=https://echowell-backend-production.onrender.com`, `NEXT_PUBLIC_APP_ENV=production` |
 
 If a site name is taken, the actual name is recorded here and in the GitHub variables. Netlify variables hold only `NEXT_PUBLIC_*`, `NODE_VERSION` and `NEXT_TELEMETRY_DISABLED` (TPS-011); deploy previews never get the production backend URL (DEP-054).
@@ -144,7 +144,7 @@ No other deviation is recorded at checkpoint 8. Phase 10 adds a row for any valu
 
 TRD 15 §4.9, reproduced verbatim:
 
-1. Open a PR from a short-lived `feat/...`, `fix/...`, `docs/...` or `chore/...` branch directly to `main` (TRD 18 GIT-012); CI (TRD 16) must be green and the PR approved; Netlify posts a deploy preview of the staging site pointing to the staging backend.
+1. Open a PR from a short-lived `feat/...`, `fix/...`, `docs/...` or `chore/...` branch directly to `main` (TRD 18 GIT-012); CI (TRD 16) must be green and the PR approved. Netlify does not post deploy previews (turned off on `echowell-cwfg` Dec 20, 2026, to save build credits); the frontend is first seen on staging after the merge (step 3), and the CI Playwright and Lighthouse jobs cover the PR itself.
 2. Merge the PR into `main`.
 3. Render `staging` deploys the merge commit ("On commit"; it was "After CI checks pass" until Dec 20, 2026: Render then waits for every GitHub check on the commit, including the `wait-for-staging` job of `deploy-staging.yml`, which itself waits for Render, so neither finished and Render skipped the commit). Every merge has passed the pull request's CI first, and `deploy-staging.yml` still verifies the deployed commit and runs the smoke tests. Render then builds `backend/Dockerfile` for the web service and the cron job, runs the pre-deploy command `alembic upgrade head`, starts uvicorn and switches traffic once the health check passes.
 4. Netlify builds and publishes the staging site `echowell-cwfg` from `main`.
