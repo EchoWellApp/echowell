@@ -1,5 +1,5 @@
 // req: UX-313, UX-314, UX-315, UX-316, UX-317, UX-318, UX-324, UX-207, UX-227, UX-228, FE-079, FE-136, FE-137, FE-138, FE-209, FEAT-069-AC-02, FEAT-069-AC-04, FEAT-069-AC-05
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { AlertReviewCreate } from "@/lib/types";
@@ -8,7 +8,7 @@ import r10Alerts from "@/tests/fixtures/ds07/resident/R10-alerts.json";
 import { API, problem } from "@/tests/msw/handlers";
 import { server } from "@/tests/msw/server";
 import { withQuery } from "@/tests/support/render";
-import { AlertReviewForm, apiFieldErrors } from "./AlertReviewForm";
+import { AlertReviewForm, apiFieldErrors, useActiveUntil } from "./AlertReviewForm";
 import { ApiError } from "@/services/api";
 
 const ALARM = r10Alerts.items[0]!;
@@ -253,5 +253,31 @@ describe("AlertReviewForm", () => {
         }),
       ),
     ).toEqual({ outcome: "A", body: "C" });
+  });
+});
+
+describe("useActiveUntil (UX-317)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("is off at once for a time already past, and for no time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-30T20:05:00Z"));
+    expect(renderHook(() => useActiveUntil("2026-10-30T20:00:00Z")).result.current).toBe(false);
+    expect(renderHook(() => useActiveUntil(null)).result.current).toBe(false);
+  });
+
+  it("turns off when the time passes, and back on for a new future time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-30T20:05:00Z"));
+    const { result, rerender } = renderHook(({ until }) => useActiveUntil(until), {
+      initialProps: { until: "2026-10-30T20:06:00Z" as string | null },
+    });
+    expect(result.current).toBe(true);
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(result.current).toBe(false);
+    rerender({ until: "2026-10-31T20:06:00Z" });
+    expect(result.current).toBe(true);
+    rerender({ until: null });
+    expect(result.current).toBe(false);
   });
 });

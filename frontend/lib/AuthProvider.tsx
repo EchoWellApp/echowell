@@ -95,9 +95,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => api.setUnauthorizedHandler(null);
   }, [expire]);
 
+  // Restoring the session from sessionStorage on first load is syncing with an external system, which is
+  // what an effect is for; it cannot run during render because the server has no sessionStorage.
   useEffect(() => {
     if (restoreToken() && getToken()) {
       scheduleExpiry();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore after mount (see above)
       void loadMe();
     } else {
       setStatus("signed-out");

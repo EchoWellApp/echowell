@@ -52,9 +52,21 @@ function HealthLine() {
   );
 }
 
-function RunBanners({ runs, tz, asOf }: { runs: PipelineRun[]; tz: string; asOf: string | null }) {
+/** `fetchedAt` is when the runs list was loaded: the "missing" check is as of that moment, so render
+ * stays pure (no Date.now() while rendering). */
+function RunBanners({
+  runs,
+  tz,
+  asOf,
+  fetchedAt,
+}: {
+  runs: PipelineRun[];
+  tz: string;
+  asOf: string | null;
+  fetchedAt: number;
+}) {
   const latest = newestFirst(runs)[0];
-  const missing = nightlyMissingDate(runs, Date.now(), tz);
+  const missing = nightlyMissingDate(runs, fetchedAt, tz);
   return (
     <>
       {latest?.status === "failed" && (
@@ -121,6 +133,7 @@ export function AdminPanel() {
           runs={runs.data.items}
           tz={runs.data.meta.facility_tz}
           asOf={runs.data.meta.as_of}
+          fetchedAt={runs.dataUpdatedAt}
         />
       )}
       <div className="panel">

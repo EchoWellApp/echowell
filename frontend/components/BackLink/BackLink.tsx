@@ -1,7 +1,7 @@
 "use client";
 // "← Resident list", keeping the list's last ?show= value (TRD 11 UX-060, TRD 04 FE-025).
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { BACK_TO_LIST } from "@/lib/wording";
 import styles from "./BackLink.module.css";
 
@@ -27,15 +27,15 @@ export interface BackLinkProps {
   href?: string;
 }
 
+// sessionStorage has no same-tab change event, so there is nothing to subscribe to; the value is read
+// on each render. The server snapshot is "all", so the first render matches the server HTML (FE-025).
+const noSubscribe = () => () => {};
+const serverShow = () => "all";
+
 export function BackLink({ href }: BackLinkProps) {
-  const [target, setTarget] = useState(href ?? "/residents");
-  useEffect(() => {
-    if (href) return;
-    const show = lastShow();
-    setTarget(
-      show && show !== "all" ? `/residents?show=${encodeURIComponent(show)}` : "/residents",
-    );
-  }, [href]);
+  const show = useSyncExternalStore(noSubscribe, lastShow, serverShow);
+  const target =
+    href ?? (show && show !== "all" ? `/residents?show=${encodeURIComponent(show)}` : "/residents");
   return (
     <Link href={target} className={styles.back}>
       {BACK_TO_LIST}
