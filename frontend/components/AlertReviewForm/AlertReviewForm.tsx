@@ -60,22 +60,17 @@ export function apiFieldErrors(error: unknown): Record<string, string> {
 
 /** True while `until` is in the future; flips to false when it passes, without a request. */
 export function useActiveUntil(until: string | null): boolean {
-  const [active, setActive] = useState(() => !!until && Date.parse(until) > Date.now());
+  // The `until` value whose time has passed: set at mount if already past, else by the timer.
+  const [expired, setExpired] = useState<string | null>(() =>
+    until && !(Date.parse(until) > Date.now()) ? until : null,
+  );
   useEffect(() => {
-    if (!until) {
-      setActive(false);
-      return;
-    }
+    if (!until) return;
     const ms = Date.parse(until) - Date.now();
-    if (!(ms > 0)) {
-      setActive(false);
-      return;
-    }
-    setActive(true);
-    const timer = setTimeout(() => setActive(false), ms);
+    const timer = setTimeout(() => setExpired(until), ms > 0 ? ms : 0);
     return () => clearTimeout(timer);
   }, [until]);
-  return active;
+  return !!until && expired !== until;
 }
 
 /** "Reminder set for <Mon D, h:mm AM/PM CT>." while the reminder is active (UX-317). */

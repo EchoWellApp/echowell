@@ -24,12 +24,6 @@ export default defineConfig([
       "react/no-danger": "error",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "@typescript-eslint/no-explicit-any": "error",
-      // New in eslint-config-next 16 (eslint-plugin-react-hooks 7, React Compiler rules); not part of
-      // the Next 15 rule set. They flag deliberate patterns: reading sessionStorage or the stored
-      // token after mount (BackLink, AuthProvider), timer state (AlertReviewForm) and the current
-      // time while rendering (AdminPanel). Reviewing those is a separate change, not this upgrade.
-      "react-hooks/set-state-in-effect": "off",
-      "react-hooks/purity": "off",
     },
   },
 ]);
