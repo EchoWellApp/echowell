@@ -397,6 +397,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/non-user-checkins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Non User Checkins */
+        get: operations["listNonUserCheckins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/non-user-checkins/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Non User Checkins */
+        post: operations["deleteNonUserCheckins"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pipeline/run": {
         parameters: {
             query?: never;
@@ -493,6 +527,23 @@ export interface paths {
         get: operations["listCheckinEvents"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/residents/{resident_code}/delete-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Participant Data */
+        post: operations["deleteParticipantData"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1133,6 +1184,28 @@ export interface components {
             facility_tz: string;
             pipeline_profile: components["schemas"]["ConfigProfile"];
         };
+        NonUserCheckin: {
+            device_code: string;
+            /** Format: uuid */
+            raw_session_id: string;
+            resident_code: components["schemas"]["ResidentCode"];
+            /** @enum {string} */
+            speaker_check: "other" | "uncertain";
+            speaker_score: number | null;
+            /** Format: date-time */
+            timestamp_utc: string;
+        };
+        NonUserCheckinList: {
+            items: components["schemas"]["NonUserCheckin"][];
+        };
+        NonUserDeleteRequest: {
+            /** @constant */
+            confirm: "DELETE";
+            raw_session_ids: string[];
+        };
+        NonUserDeleted: {
+            deleted: number;
+        };
         /** @enum {string} */
         NoteType: "observation" | "action_taken" | "follow_up";
         OverviewSummary: {
@@ -1150,6 +1223,19 @@ export interface components {
             meta: components["schemas"]["Meta"];
             offset: number;
             total: number;
+        };
+        ParticipantDataDeleted: {
+            resident_code: components["schemas"]["ResidentCode"];
+            row_counts: {
+                [key: string]: number;
+            };
+            /** Format: date */
+            withdrawn_on: string;
+        };
+        ParticipantDeleteRequest: {
+            confirm_resident_code: string;
+            /** @description used only when the participant is still active; default today */
+            withdrawn_on?: string | null;
         };
         Passkey: {
             /** Format: date-time */
@@ -1492,7 +1578,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description ALERT_CLOSED | EMAIL_ALREADY_EXISTS | LAST_ADMIN | PIPELINE_RUN_IN_PROGRESS */
+        /** @description ALERT_CLOSED | EMAIL_ALREADY_EXISTS | LAST_ADMIN | PIPELINE_RUN_IN_PROGRESS | DELETION_NOT_ALLOWED */
         Conflict: {
             headers: {
                 "X-Request-ID": components["headers"]["XRequestID"];
@@ -2258,6 +2344,57 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    listNonUserCheckins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["XRequestID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NonUserCheckinList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteNonUserCheckins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NonUserDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["XRequestID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NonUserDeleted"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
     startPipelineRun: {
         parameters: {
             query?: never;
@@ -2425,6 +2562,38 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    deleteParticipantData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resident_code: components["parameters"]["ResidentCodePath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["XRequestID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantDataDeleted"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
         };
     };

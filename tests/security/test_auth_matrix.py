@@ -77,6 +77,10 @@ MATRIX: dict[str, tuple[int, ...]] = {
     "GET /users": (401, 401, 200, 403, 403),
     "POST /users": (401, 401, 201, 403, 403),
     "PATCH /users/{id}": (401, 401, 200, 403, 403),
+    # in-app deletion (D-195): admin with the passkey step; the delete body is deliberately wrong
+    "POST /residents/{resident_code}/delete-data": (401, 401, 422, 403, 403),
+    "GET /non-user-checkins": (401, 401, 200, 403, 403),
+    "POST /non-user-checkins/delete": (401, 401, 200, 403, 403),
 }
 
 
@@ -144,6 +148,9 @@ def _call(endpoint: str, t: Targets, principals: Principals, n: int) -> dict[str
         "POST /auth/passkeys": {"credential": {}, "challenge_token": "x", "label": "Laptop"},
         "POST /auth/passkeys/verify": {"credential": {}, "challenge_token": "x"},
         "POST /auth/recovery-codes/verify": {"code": "aaaaa-bbbbb"},
+        "POST /residents/{resident_code}/delete-data": {"confirm_resident_code": "R02"},
+        "POST /non-user-checkins/delete": {"raw_session_ids": [str(uuid.uuid4())],
+                                           "confirm": "DELETE"},
     }  # fmt: skip
     if endpoint in bodies:
         call["json"] = bodies[endpoint]
@@ -157,7 +164,7 @@ def _credentials(principals: Principals, caller: str) -> dict[str, str]:
         return principals.api_key("ingest")
     if caller == "pipeline-key":
         return principals.api_key("pipeline")
-    return principals.bearer(caller)
+    return principals.bearer(caller, mfa=True)  # the passkey step is tested in test_passkeys
 
 
 @pytest.mark.req("TST-130", "SEC-041", "AC-SEC-01", "AC-TST-05")

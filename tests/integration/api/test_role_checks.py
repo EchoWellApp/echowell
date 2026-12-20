@@ -98,7 +98,7 @@ def _headers(principals: Principals, credential: str) -> dict[str, str]:
         return {}
     if credential.startswith("key:"):
         return principals.api_key(credential.removeprefix("key:"))
-    return principals.bearer(credential)
+    return principals.bearer(credential, mfa=True)  # passkey step tested in test_passkeys
 
 
 @pytest.mark.req("SEC-041", "SEC-108", "FEAT-021-AC-03", "FEAT-021-FR-11", "FEAT-021-FR-02")

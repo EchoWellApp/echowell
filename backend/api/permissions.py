@@ -19,12 +19,14 @@ class Access:
     roles: frozenset[str] = frozenset()
     api_key_scope: str | None = None
     anonymous: bool = False
+    require_mfa: bool = False  # the token must carry the passkey step (TRD 12 SEC-203, D-195)
 
 
 _STAFF = Access(roles=ALL_ROLES)
 _ADMIN_RESEARCHER = Access(roles=frozenset({ADMIN, RESEARCHER}))
 _ADMIN_CLINICIAN = Access(roles=frozenset({ADMIN, CLINICIAN}))
 _ADMIN_ONLY = Access(roles=frozenset({ADMIN}))
+_ADMIN_PASSKEY = Access(roles=frozenset({ADMIN}), require_mfa=True)
 
 PERMISSIONS: dict[str, Access] = {
     "GET /health": Access(anonymous=True),
@@ -65,6 +67,9 @@ PERMISSIONS: dict[str, Access] = {
     "GET /admissions/{resident_code}/comparison": _STAFF,
     "GET /facility/reference-ranges": _STAFF,
     "GET /users": _ADMIN_ONLY,
+    "POST /residents/{resident_code}/delete-data": _ADMIN_PASSKEY,
+    "GET /non-user-checkins": _ADMIN_PASSKEY,
+    "POST /non-user-checkins/delete": _ADMIN_PASSKEY,
     "POST /users": _ADMIN_ONLY,
     "PATCH /users/{id}": _ADMIN_ONLY,
     "GET /openapi.json": Access(anonymous=True),

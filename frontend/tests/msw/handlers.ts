@@ -46,6 +46,8 @@ export const handlers = [
   ),
   http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
   http.get(`${API}/auth/me`, () => HttpResponse.json(meAdmin)),
+  http.get(`${API}/auth/passkeys`, () => HttpResponse.json([])),
+  http.get(`${API}/non-user-checkins`, () => HttpResponse.json({ items: [] })),
   http.get(`${API}/config/ui`, () => HttpResponse.json(configUi)),
   http.get(`${API}/residents`, () => HttpResponse.json(residents)),
   http.get(`${API}/residents/:code`, ({ params }) => {

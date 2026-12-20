@@ -57,6 +57,7 @@ CATALOGUE: dict[str, tuple[int, str]] = {
     "ALERT_CLOSED": (409, "Alert already closed"),
     "EMAIL_ALREADY_EXISTS": (409, "Email already in use"),
     "LAST_ADMIN": (409, "Cannot remove the last admin"),
+    "DELETION_NOT_ALLOWED": (409, "Deletion not allowed"),
     "PIPELINE_RUN_IN_PROGRESS": (409, "A full pipeline run is in progress"),
     "PAYLOAD_TOO_LARGE": (413, "Payload too large"),
     "UNSUPPORTED_MEDIA_TYPE": (415, "Unsupported media type"),
@@ -187,6 +188,12 @@ class NotFoundError(AppError):
 
 class ResidentNotFoundError(AppError):
     code = "RESIDENT_NOT_FOUND"
+
+
+class DeletionNotAllowedError(AppError):
+    """In-app deletion refused: dataset locked, already purged (IRB v0.2 D7; D-195)."""
+
+    code = "DELETION_NOT_ALLOWED"
 
 
 class AlertNotFoundError(AppError):

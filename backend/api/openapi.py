@@ -61,7 +61,7 @@ ERROR_RESPONSES: dict[str, tuple[str, str]] = {
     "403": ("Forbidden", "FORBIDDEN | DEVICE_KEY_MISMATCH"),
     "404": ("NotFound", "*_NOT_FOUND"),
     "409": ("Conflict", "ALERT_CLOSED | EMAIL_ALREADY_EXISTS | LAST_ADMIN | "
-                        "PIPELINE_RUN_IN_PROGRESS"),
+                        "PIPELINE_RUN_IN_PROGRESS | DELETION_NOT_ALLOWED"),
     "413": ("PayloadTooLarge", "PAYLOAD_TOO_LARGE"),
     "415": ("UnsupportedMediaType", "UNSUPPORTED_MEDIA_TYPE"),
     "422": ("Unprocessable", "VALIDATION_ERROR and the other 422 codes of TRD 05 §4.7"),

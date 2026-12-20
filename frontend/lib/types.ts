@@ -62,6 +62,10 @@ export type Token = S["Token"];
 export type PasskeyOptions = S["PasskeyOptions"];
 export type Passkey = S["Passkey"];
 export type PasskeyAdded = S["PasskeyAdded"];
+export type ParticipantDataDeleted = S["ParticipantDataDeleted"];
+export type NonUserCheckin = S["NonUserCheckin"];
+export type NonUserCheckinList = S["NonUserCheckinList"];
+export type NonUserDeleted = S["NonUserDeleted"];
 export type ProblemFieldError = S["ProblemFieldError"];
 
 /** UI display status (presentation only, TRD 04 FE-207). */

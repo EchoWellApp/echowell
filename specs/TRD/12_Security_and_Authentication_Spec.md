@@ -113,7 +113,7 @@ A dashboard user may add one or more passkeys (WebAuthn credentials). The device
 | SEC-200 | The first passkey a user adds sets `users.mfa_enabled` and returns 10 one-time recovery codes, shown once and stored only as SHA-256 hashes; removing the last passkey clears `mfa_enabled` and deletes the codes. | Must | D-195 | Test |
 | SEC-201 | `POST /auth/login` returns `mfa_required: true` for a user with `mfa_enabled`; that token carries `mfa: false` and reaches only `GET /auth/me`, `POST /auth/logout`, `POST /auth/passkeys/authentication-options`, `POST /auth/passkeys/verify` and `POST /auth/recovery-codes/verify`; every other endpoint answers 401 `MFA_REQUIRED`. | Must | D-195 | Test |
 | SEC-202 | `POST /auth/passkeys/verify` and `POST /auth/recovery-codes/verify` issue a new token with `mfa: true`; a wrong origin, challenge, unknown passkey, missing user verification or used code answers 401 `PASSKEY_INVALID` and writes `auth.mfa.failed`; both endpoints share the `RATE_LIMIT_LOGIN` limit. | Must | D-195 | Test |
-| SEC-203 | The admin deletion actions of D-195 (withdrawal and non-user deletion) shall require a token with `mfa: true`. | Must | D-195 | Test (with that feature) |
+| SEC-203 | The admin deletion endpoints of D-195 (`POST /residents/{resident_code}/delete-data`, `GET /non-user-checkins`, `POST /non-user-checkins/delete`) shall require the admin role and a token with `mfa: true` (401 `MFA_REQUIRED` otherwise). They delete only through the SECURITY DEFINER functions `purge_participant_data` and `delete_non_user_sessions` (migration 0008), the only grant `echowell_app` has that reaches the append-only tables; the participant code (or the word DELETE) must be typed again, and the dataset lock (2027-04-23, IRB D7) is enforced (409 `DELETION_NOT_ALLOWED`). | Must | D-195, IRB v0.2 D7 | Test |
 
 ### 4.4 Authentication: devices (API keys)
 
@@ -191,6 +191,9 @@ Legend: Y = allowed; — = refused (401 for wrong credential type, 403 `FORBIDDE
 | GET /users | — | Y | — | — | — |
 | POST /users | — | Y | — | — | — |
 | PATCH /users/{id} | — | Y | — | — | — |
+| POST /residents/{resident_code}/delete-data | — | Y | — | — | — |
+| GET /non-user-checkins | — | Y | — | — | — |
+| POST /non-user-checkins/delete | — | Y | — | — | — |
 | GET /openapi.json | Y | Y | Y | Y | Y |
 
 | ID | Requirement | Priority | Trace | Verification |
@@ -298,6 +301,7 @@ Audit events (`audit_logs.action`):
 | auth.passkey.removed | user | user / user id | {"label"} |
 | auth.mfa.succeeded | user | user / user id | {"method": "passkey" \| "recovery_code"} |
 | auth.mfa.failed | user | user / user id | {"method": "passkey" \| "recovery_code"} |
+| session.non_user.deleted | user | raw_session / null | {"count"} (weekly deletion of check-ins flagged as another person, D-195) |
 | ingest.batch.received | api_key or user | ingest_batch / batch id | {"source", "record_count", "accepted", "rejected", "duplicates", "pipeline_run_id"} (`pipeline_run_id`: the run started for the batch, null when no first-arrival record was accepted; kept for traceability, while `GET /ingest/batches/{id}` reads `ingest_batches.pipeline_run_id`, TRD 20 §4.13, TRD 24 D-124) |
 | note.created | user | staff_note / note id | {"resident_code", "note_type", "alert_id", "supersedes_id"} (never the note body) |
 | alert.reviewed | user | alert / alert id | {"resident_code", "review_id", "outcome", "explanation_count", "previous_status"} (never the note text) |
@@ -314,8 +318,8 @@ Audit events (`audit_logs.action`):
 | alert.closed | system | alert / alert id | {"resident_code", "closed_reason"} (`epoch ended` or `superseded by rebuild`) |
 | data_alert.resolved | system | data_alert / data alert id | {"alert_id", "kind", "reason", "operator"} (CLI `resolve-data-alert --id <uuid> --reason "<text>"`, TRD 15 §4.8) |
 | resident.cohort_changed | system | resident / resident id | {"from", "to", "epoch_number"} (TRD 06 DB-025) |
-| resident.withdrawn | system | resident / resident id | {"resident_code", "withdrawn_on", "operator"} (TRD 06 DB-062) |
-| resident.purged | system | resident / resident id | {"resident_code", "row_counts"} (TRD 06 DB-064) |
+| resident.withdrawn | system (CLI) or user (admin in the app, D-195) | resident / resident id | {"resident_code", "withdrawn_on", "operator"} (TRD 06 DB-062) |
+| resident.purged | system (CLI) or user (admin in the app, D-195) | resident / resident id | {"resident_code", "row_counts"} (TRD 06 DB-064) |
 | roster.loaded | system | facility / facility id | {"residents", "devices", "device_assignments", "operator"} (TRD 06 DB-060) |
 | seed.reset | system | database / null | {"profile", "operator"} (TRD 15 DEP-071) |
 | pipeline.rebuild | system | pipeline_run / run id | {"profile", "old_config_hash", "new_config_hash", "operator"} (TRD 07 ANL-032, D-56) |
@@ -489,4 +493,5 @@ its own. Every action matches `^[a-z_]+(\.[a-z_]+){1,2}$`, which TRD 20 enforces
 | 0.14 | 29 Oct 2026 | Checkpoint 4 review (GitHub PR #18 Q-1, Q-6; TRD 24 D-124, D-127): `ingest.batch.received` keeps `pipeline_run_id` for traceability while `ingest_batches.pipeline_run_id` (TRD 20 §4.13) holds the link the API reads; the SEC-012 bundled list keeps `password1234` as an "EchoWell addition" so the AC-SEC-05 example stays valid | — |
 | 0.15 | 4 Nov 2026 | Backend host Railway → Render (TRD 24 D-153) | — |
 | 0.16 | 7 Nov 2026 | Checkpoint 8 review (GitHub PR #31, Q-2; TRD 24 D-161): SEC-055 generator `openssl rand -base64 48` | — |
+| 0.18 | 20 Dec 2026 | In-app deletion for admins with the passkey step (SEC-203, D-195): three endpoints, one audit action | — |
 | 0.17 | 20 Dec 2026 | Passkeys as the second sign-in factor (§4.3a, SEC-200 to SEC-203; D-195); seven passkey endpoints in the role matrix; four audit actions | — |
