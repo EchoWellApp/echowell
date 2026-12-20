@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 import yaml
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from openapi_spec_validator import validate
 
@@ -182,7 +183,11 @@ def test_path_set(generated: dict[str, Any], skeleton: dict[str, Any]) -> None:
     assert set(_operations(generated)) == set(_operations(skeleton))
     assert "/alerts/{id}/acknowledge" not in generated["paths"]
     app = create_app(make_settings())
-    mounted = {r.path for r in app.routes if getattr(r, "include_in_schema", False)}  # type: ignore[attr-defined]
+    # Newer FastAPI keeps each included router as one app.routes entry; iter_route_contexts yields
+    # the effective routes (with the /api/v1 prefix), as FastAPI's own OpenAPI generator does.
+    mounted = {
+        r.path for r in iter_route_contexts(app.routes) if getattr(r, "include_in_schema", False)
+    }
     assert mounted == {f"/api/v1{p}" for p in skeleton["paths"]}
 
 
