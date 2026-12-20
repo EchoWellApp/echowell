@@ -12,7 +12,7 @@ from typing import Annotated
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.dependencies.models import Dependant
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 
 from backend.api.deps import Principal, authorize
 from backend.main import create_app
@@ -38,12 +38,14 @@ def _authorize_keys(dependant: Dependant) -> set[str]:
 def offenders(app: FastAPI) -> list[str]:
     """Routes that are neither allowed to be anonymous nor guarded by their own matrix row."""
     found = []
-    for route in app.routes:
-        if not isinstance(route, APIRoute):
+    # Newer FastAPI keeps each included router as one app.routes entry; iter_route_contexts yields
+    # every effective route with its /api/v1 path, so no route escapes the check.
+    for route in iter_route_contexts(app.routes):
+        if not isinstance(route.original_route, APIRoute):
             if getattr(route, "path", "") not in ANONYMOUS_DOC_PATHS:
                 found.append(f"{getattr(route, 'path', route)} (not an API route)")
             continue
-        for method in sorted(route.methods):
+        for method in sorted(route.methods or ()):
             key = f"{method} {route.path.removeprefix(PREFIX)}"
             if key in ANONYMOUS_API_ROUTES:
                 continue

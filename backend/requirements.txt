@@ -1,6 +1,7 @@
 # Runtime dependencies of the backend and the analytics package, exact pins (TRD 25 §4.7, AGT-024, GIT-112).
 # Driver: psycopg 3 as psycopg[binary] (TRD 24 D-53, AC-AGT-11). Dev tools: requirements-dev.txt.
-fastapi==0.115.12
+fastapi==0.168.3
+starlette==1.11.2
 uvicorn==0.32.1
 sqlalchemy==2.0.41
 alembic==1.13.3

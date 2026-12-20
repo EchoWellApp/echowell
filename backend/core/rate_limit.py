@@ -14,14 +14,18 @@ The test suite empties the storage before every test (`limiter.reset()`, TRD 24 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import Request
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import _find_route_handler, _should_exempt, async_check_limits
+from slowapi.middleware import _should_exempt, async_check_limits
+from starlette.routing import BaseRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from backend.core.config import Settings
+from backend.core.routes import matching_route
 
 DEFAULT_LIMIT = "300/minute"
 
@@ -96,6 +100,19 @@ def _has_route_limit(active: Limiter, handler: object) -> bool:
     return name in active._route_limits or name in active._dynamic_route_limits
 
 
+def find_route_handler(routes: list[BaseRoute], scope: Scope) -> Callable[..., Any] | None:
+    """The endpoint of the route that fully matches `scope`, else None (as slowapi's
+    `_find_route_handler`, which it replaces).
+
+    slowapi's helper only sees top-level routes; in newer FastAPI an included router is one
+    `app.routes` entry without an `endpoint`, so it found no handler for any API route and
+    `_should_exempt` then exempted it: the default limit would silently stop applying.
+    """
+    route = matching_route(routes, scope)
+    endpoint: Callable[..., Any] | None = getattr(route, "endpoint", None)
+    return endpoint
+
+
 class RateLimitMiddleware:
     """The default limit for routes without a decorator, as a pure ASGI middleware.
 
@@ -116,7 +133,7 @@ class RateLimitMiddleware:
             return
         app = scope["app"]
         active: Limiter = app.state.limiter
-        handler = _find_route_handler(app.routes, scope)
+        handler = find_route_handler(app.routes, scope)
         if (
             not active.enabled
             or _should_exempt(active, handler)

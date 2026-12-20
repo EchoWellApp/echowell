@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 
 from backend.api.deps import get_engine
@@ -37,6 +38,7 @@ def test_tst_054_health_degraded_with_database_down(client: TestClient) -> None:
 
 @pytest.mark.req("API-002", "API-113")
 def test_routes_only_under_api_v1(client: TestClient) -> None:
-    paths = {route.path for route in client.app.routes}  # type: ignore[attr-defined]
+    # Effective routes of the included routers (newer FastAPI keeps each as one app.routes entry).
+    paths = {route.path for route in iter_route_contexts(client.app.routes)}  # type: ignore[attr-defined]
     assert all(p.startswith("/api/v1/") for p in paths)
     assert client.get("/api/v1/openapi.json").status_code == 200

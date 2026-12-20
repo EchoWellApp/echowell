@@ -8,6 +8,7 @@ import uuid
 from typing import Any
 
 import pytest
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from starlette.routing import Route
@@ -46,9 +47,11 @@ def test_audio_is_refused_everywhere(
     api: TestClient, scene: World, principals: Principals, media_type: str
 ) -> None:
     before = _counts(scene)
+    # Effective routes of the included routers (newer FastAPI keeps each as one app.routes entry).
     routes = [
-        r for r in api.app.routes  # type: ignore[attr-defined]
-        if isinstance(r, Route) and r.path.startswith("/api/v1/") and "/_test/" not in r.path
+        r for r in iter_route_contexts(api.app.routes)  # type: ignore[attr-defined]
+        if isinstance(r.original_route, Route) and r.path.startswith("/api/v1/")
+        and "/_test/" not in r.path
     ]  # fmt: skip
     called: list[Any] = []
     for route in routes:
