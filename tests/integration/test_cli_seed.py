@@ -102,7 +102,7 @@ def test_withdraw_resident(cli: Cli) -> None:
 
 
 @pytest.mark.req("DB-064", "PGS-019", "FEAT-017-AC-07")
-def test_purge_resident_removes_every_row_but_keeps_audit(cli: Cli) -> None:
+def test_purge_resident_removes_every_data_row_but_keeps_the_resident_and_audit(cli: Cli) -> None:
     assert cli("import-master-data", "--dir", "database/seeds/test_v0_1").code == 0
     assert cli("purge-resident", "R08", "--confirm", "R08").code == 2  # not withdrawn yet
     assert cli("withdraw-resident", "R08", "--on", "2026-10-20").code == 0
@@ -110,12 +110,33 @@ def test_purge_resident_removes_every_row_but_keeps_audit(cli: Cli) -> None:
     audit_before = cli.scalar("SELECT count(*) FROM audit_logs")
     run = cli("purge-resident", "R08", "--confirm", "R08")
     assert run.code == 0, run.err
-    assert cli.scalar("SELECT count(*) FROM residents WHERE resident_code = 'R08'") == 0
-    assert cli.scalar("SELECT count(*) FROM residents") == 9
+    status, purged = cli.rows(
+        "SELECT status, data_purged_at IS NOT NULL FROM residents WHERE resident_code = 'R08'"
+    )[0]
+    assert (status, purged) == ("withdrawn", True)  # kept as "withdrawn from study"
+    assert cli.scalar("SELECT count(*) FROM residents") == 10
     assert cli.scalar("SELECT count(*) FROM device_assignments") == 10
     assert cli.scalar("SELECT count(*) FROM audit_logs") == audit_before + 1
     details = cli.scalar("SELECT details FROM audit_logs WHERE action = 'resident.purged'")
-    assert set(details["row_counts"]) == {*PURGED_TABLES, "alert_reviews"}
+    assert set(details["row_counts"]) == {*PURGED_TABLES, "alert_reviews"} - {"residents"}
+    assert cli("purge-resident", "R08", "--confirm", "R08").code == 2  # already purged
+
+
+@pytest.mark.req("DB-064", "PGS-019")
+def test_purge_resident_can_withdraw_and_purge_in_one_step(cli: Cli) -> None:
+    assert cli("import-master-data", "--dir", "database/seeds/test_v0_1").code == 0
+    run = cli("purge-resident", "R07", "--confirm", "R07", "--withdrawn-on", "2026-10-20")
+    assert run.code == 0, run.err
+    status, on, purged = cli.rows(
+        "SELECT status, withdrawn_on::text, data_purged_at IS NOT NULL FROM residents "
+        "WHERE resident_code = 'R07'"
+    )[0]
+    assert (status, on, purged) == ("withdrawn", "2026-10-20", True)
+    actions = cli.rows(
+        "SELECT action FROM audit_logs WHERE action IN ('resident.withdrawn', 'resident.purged') "
+        "ORDER BY id"
+    )
+    assert [a[0] for a in actions] == ["resident.withdrawn", "resident.purged"]
 
 
 @pytest.mark.req("DEP-072", "D-85", "FEAT-017-AC-08")

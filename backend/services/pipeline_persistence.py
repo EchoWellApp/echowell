@@ -93,13 +93,15 @@ def _record(row: RawSession) -> RawRecord:
 
 
 def load_inputs(session: Session, scope: Sequence[str] | str) -> Inputs:
-    residents = session.scalars(select(Resident)).all()
+    # a purged resident (IRB D7) has no data and must never get ledger rows again
+    residents = session.scalars(select(Resident).where(Resident.data_purged_at.is_(None))).all()
     by_code = {r.resident_code: r for r in residents}
     devices = {d.id: d.device_code for d in session.scalars(select(Device)).all()}
     rows = session.scalars(select(AssignmentRow)).all()
     assignments = [
         DeviceAssignment(r.resident.resident_code, devices[r.device_id], r.valid_from, r.valid_to)
         for r in rows
+        if r.resident.resident_code in by_code
     ]
     codes = sorted(by_code) if scope == "all" else sorted(set(scope) & set(by_code))
     sharers = _sharers(set(codes), assignments)

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.models import RawSession
@@ -95,3 +95,15 @@ def test_only_scorable_rows_reach_the_engine(world: World) -> None:
     assert not_scored_reason(stored[6]) == (
         "speaker check other: possibly not the enrolled person, never scored"
     )
+
+
+def test_a_purged_resident_is_never_loaded_by_the_pipeline(world: World) -> None:
+    world.session.execute(
+        text(
+            "UPDATE residents SET status = 'withdrawn', withdrawn_on = enrolled_on, "
+            "data_purged_at = now() WHERE resident_code = 'R02'"
+        )
+    )
+    inputs = pipeline_persistence.load_inputs(world.session, "all")
+    assert "R02" not in {r.resident_code for r in inputs.residents}
+    assert "R02" not in inputs.scope
