@@ -77,7 +77,7 @@ class DeviceAssignment(Base):
             "valid_to IS NULL OR valid_to >= valid_from",
             name="device_assignments_range_ck",
         ),
-        ExcludeConstraint(  # type: ignore[no-untyped-call]
+        ExcludeConstraint(
             (column("resident_id"), "="),
             (
                 func.daterange(column("valid_from"), column("valid_to"), literal_column("'[]'")),

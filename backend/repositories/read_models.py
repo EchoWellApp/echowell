@@ -18,6 +18,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, case, func, or_, select, tuple_
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from backend.models import (
@@ -111,7 +112,10 @@ def activity_counts(
         .group_by(DayLedgerEntry.resident_id)
     ).all()
     used_day_rows = session.execute(
-        select(ProcessedSession.resident_id, func.count(func.distinct(ProcessedSession.local_date)))
+        select(
+            ProcessedSession.resident_id,
+            func.count(func.distinct(ProcessedSession.local_date)),
+        )
         .join(Resident, Resident.id == ProcessedSession.resident_id)
         .where(
             ProcessedSession.resident_id.in_(ids),
@@ -147,7 +151,7 @@ def last_checkin(session: Session, resident_ids: Iterable[uuid.UUID]) -> dict[uu
             ProcessedSession.resident_id.in_(list(resident_ids)),
             ProcessedSession.status != SessionStatus.DUPLICATE,
         )
-        .distinct(ProcessedSession.resident_id)
+        .ext(distinct_on(ProcessedSession.resident_id))
         .order_by(ProcessedSession.resident_id, ProcessedSession.timestamp_utc.desc())
     ).all()
     return {resident_id: ts for resident_id, ts in rows}
@@ -189,7 +193,8 @@ def _session_local_dates(
             ProcessedSession.status != SessionStatus.DUPLICATE,
         )
     ).all():
-        found.setdefault((epoch_id, session_id), day)
+        if epoch_id is not None:  # duplicates (no epoch) are already excluded above
+            found.setdefault((epoch_id, session_id), day)
     return found
 
 
@@ -216,18 +221,14 @@ def baseline_progress_many(
                 ProcessedSession.late_arrival.is_(False),
             )
             .group_by(ProcessedSession.epoch_id)
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     rows: dict[uuid.UUID, int] = dict(
         session.execute(
             select(Baseline.epoch_id, func.count())
             .where(Baseline.epoch_id.in_(ids))
             .group_by(Baseline.epoch_id)
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     composites: dict[uuid.UUID, Baseline] = {}
     for row in session.scalars(
@@ -528,9 +529,7 @@ def device_labels(
                     ),
                 )
                 .group_by(DeviceAssignment.device_id)
-            )
-            .tuples()
-            .all()
+            ).all()
         )
     labels = {}
     for rid in ids:
@@ -577,7 +576,7 @@ def checkin_event_sources(
         select(Score.epoch_id, Score.local_date, ProcessedSession.session_id)
         .join(ProcessedSession, ProcessedSession.id == Score.processed_session_id)
         .where(Score.resident_id == resident.id)
-        .distinct(Score.epoch_id)
+        .ext(distinct_on(Score.epoch_id))
         .order_by(Score.epoch_id, Score.local_date, ProcessedSession.timestamp_utc)
     ).all()
     for epoch_id, first, session_id in firsts:
@@ -642,7 +641,7 @@ def checkin_event_sources(
                     },
                 )  # fmt: skip
             )
-    first = session.execute(
+    first_checkin = session.execute(
         select(ProcessedSession, RawSession.device_id)
         .join(RawSession, RawSession.id == ProcessedSession.raw_session_id)
         .where(
@@ -652,8 +651,8 @@ def checkin_event_sources(
         .order_by(ProcessedSession.timestamp_utc, ProcessedSession.session_id)
         .limit(1)
     ).first()
-    if first is not None and start <= first[0].local_date <= end:
-        row, device_id = first
+    if first_checkin is not None and start <= first_checkin[0].local_date <= end:
+        row, device_id = first_checkin
         detail = {"session_id": row.session_id, "epoch_id": row.epoch_id, "device_id": device_id}
         events.append(CheckinEventSource("checkins_started", row.local_date, detail))
     return events
@@ -730,7 +729,7 @@ def current_tally(session: Session, epoch: Epoch | None) -> float | None:
 
 
 def device_codes(session: Session) -> dict[uuid.UUID, str]:
-    return dict(session.execute(select(Device.id, Device.device_code)).tuples().all())
+    return dict(session.execute(select(Device.id, Device.device_code)).all())
 
 
 @dataclass(frozen=True)
@@ -868,7 +867,7 @@ def status_counts(
         .group_by(ProcessedSession.resident_id, ProcessedSession.status)
     ).all():
         counts[resident_id][str(status)] = n
-    for resident_id, status, n in session.execute(
+    for resident_id, day_status, n in session.execute(
         select(DayLedgerEntry.resident_id, DayLedgerEntry.status, func.count())
         .join(Resident, Resident.id == DayLedgerEntry.resident_id)
         .where(
@@ -878,7 +877,7 @@ def status_counts(
         )
         .group_by(DayLedgerEntry.resident_id, DayLedgerEntry.status)
     ).all():
-        counts[resident_id][str(status)] = n
+        counts[resident_id][str(day_status)] = n
     return counts
 
 
@@ -920,37 +919,29 @@ def epoch_outcomes(session: Session) -> list[EpochOutcome]:
                 select(Baseline.epoch_id, func.count(func.distinct(Baseline.feature_key)))
                 .where(Baseline.epoch_id.in_(epoch_ids))
                 .group_by(Baseline.epoch_id)
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         frozen_after = dict(
             session.execute(
                 select(Baseline.epoch_id, Baseline.frozen_after_session_id).where(
                     Baseline.epoch_id.in_(epoch_ids), Baseline.feature_key == "composite"
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         scored = dict(
             session.execute(
                 select(Score.epoch_id, func.count())
                 .where(Score.epoch_id.in_(epoch_ids))
                 .group_by(Score.epoch_id)
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         first_alarm = dict(
             session.execute(
                 select(Alert.epoch_id, Alert.session_id)
                 .where(Alert.epoch_id.in_(epoch_ids))
-                .distinct(Alert.epoch_id)
+                .ext(distinct_on(Alert.epoch_id))
                 .order_by(Alert.epoch_id, Alert.triggered_at)
-            )
-            .tuples()
-            .all()
+            ).all()
         )
     out = []
     for epoch, code, device, n in rows:
@@ -988,7 +979,7 @@ def review_outcome_counts(session: Session, start: date, end: date) -> ReviewOut
     latest = session.execute(
         select(AlertReview.alert_id, AlertReview.outcome)
         .where(AlertReview.alert_id.in_(list(alerts)))
-        .distinct(AlertReview.alert_id)
+        .ext(distinct_on(AlertReview.alert_id))
         .order_by(AlertReview.alert_id, AlertReview.created_at.desc())
     ).all()
     by_outcome = {"no_concern": 0, "known_cause": 0, "referred": 0, "data_problem": 0}

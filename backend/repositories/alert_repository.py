@@ -10,6 +10,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any, Unpack
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
@@ -27,7 +28,8 @@ from backend.models import (
 )
 
 CLOSED_REASONS = frozenset({"epoch ended", "admin", "superseded by rebuild"})
-_FactsRow = tuple[Alert, str, int, str | None, float | None, int, datetime | None]
+# Row shape of _facts_query: Alert, resident_code, epoch_number, device_code (or None),
+# current_tally (or None), review count, last review time (or None); the order AlertFacts takes.
 
 
 @dataclass(frozen=True)
@@ -137,7 +139,7 @@ class AlertRepository:
             ).all()
         )
 
-    def _facts_query(self) -> Select[_FactsRow]:
+    def _facts_query(self) -> Select[Unpack[tuple[Any, ...]]]:
         reviews = (
             select(
                 AlertReview.alert_id,

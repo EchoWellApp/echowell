@@ -75,11 +75,9 @@ class World:
         load_roster(session, ROSTER)
         world = cls(session)
         world.residents = dict(
-            session.execute(text("SELECT resident_code, id FROM residents")).tuples().all()
+            session.execute(text("SELECT resident_code, id FROM residents")).all()
         )
-        world.devices = dict(
-            session.execute(text("SELECT device_code, id FROM devices")).tuples().all()
-        )
+        world.devices = dict(session.execute(text("SELECT device_code, id FROM devices")).all())
         run = PipelineRunRepository(session).insert_running(
             trigger=PipelineTrigger.TEST,
             scope={"type": "all"},
