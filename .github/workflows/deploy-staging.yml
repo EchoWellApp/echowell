@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 18
     outputs:
       reseed: ${{ steps.changes.outputs.reseed }}
+      backend_sha: ${{ steps.wait.outputs.backend_sha }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,7 +56,8 @@ jobs:
           fi
           echo "re-seed staging: $reseed"
           echo "reseed=$reseed" >> "$GITHUB_OUTPUT"
-      - name: Wait for staging backend and frontend to serve the pushed commit
+      - id: wait
+        name: Wait for staging backend and frontend to serve the pushed commit
         env:
           EXPECTED_SHA: ${{ github.sha }}
           STAGING_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
@@ -67,6 +69,8 @@ jobs:
           frontend_sha="$(git log -1 --first-parent --format=%H "$EXPECTED_SHA" -- frontend netlify.toml)"
           backend_sha="$(git log -1 --first-parent --format=%H "$EXPECTED_SHA" -- backend analytics database alembic.ini)"
           echo "expected SHA $EXPECTED_SHA; latest frontend commit ${frontend_sha:-none}; latest backend commit ${backend_sha:-none}"
+          # The smoke tests' health check expects the same backend commit (DEP-080 (a)).
+          echo "backend_sha=${backend_sha:-$EXPECTED_SHA}" >> "$GITHUB_OUTPUT"
           python3 tests/smoke/wait_for_deploy.py --sha "$EXPECTED_SHA" \
             --api-base-url "$STAGING_API_BASE_URL" --backend-sha "${backend_sha:-$EXPECTED_SHA}" \
             --frontend-url "$STAGING_FRONTEND_URL" --frontend-sha "${frontend_sha:-$EXPECTED_SHA}" \
@@ -114,7 +118,9 @@ jobs:
           SMOKE_ENV: staging
           SMOKE_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
           SMOKE_FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL }}
-          SMOKE_EXPECTED_SHA: ${{ github.sha }}
+          # The backend commit Render serves: the pushed commit, or the latest commit on main touching
+          # the Render build filter paths when this push changed none of them (wait-for-staging).
+          SMOKE_EXPECTED_SHA: ${{ needs.wait-for-staging.outputs.backend_sha }}
           SMOKE_USER_EMAIL: researcher@example.com
           SMOKE_USER_PASSWORD: ${{ secrets.STAGING_SEED_RESEARCHER_PASSWORD }}
         run: pytest -p no:randomly tests/smoke -m smoke --junitxml=build/smoke-junit.xml
