@@ -625,12 +625,13 @@ components:
         offset: {type: integer, minimum: 0}
     Last30Days:
       type: object
-      required: [used, set_aside, quarantined, missed]
+      required: [used, set_aside, quarantined, missed, used_days]
       properties:
         used: {type: integer, minimum: 0}
         set_aside: {type: integer, minimum: 0}
         quarantined: {type: integer, minimum: 0}
         missed: {type: integer, minimum: 0, description: missing_resident + missing_device_gap}
+        used_days: {type: integer, minimum: 0, description: "local days with at least one usable check-in; at most window.days"}
     DateWindow:
       type: object
       required: [from, to, days]

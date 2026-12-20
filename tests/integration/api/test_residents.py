@@ -55,7 +55,13 @@ def test_overview(api: TestClient, scene: World, principals: Principals) -> None
     )  # fmt: skip
     assert r01["open_alert_id"] is not None
     assert r01["baseline_progress"] == {"n_usable": 16, "n_required": 16}
-    assert r01["last_30_days"] == {"used": 20, "set_aside": 1, "quarantined": 0, "missed": 1}
+    assert r01["last_30_days"] == {
+        "used": 20,
+        "set_aside": 1,
+        "quarantined": 0,
+        "missed": 1,
+        "used_days": 20,
+    }
     assert r01["last_checkin_at"] == "2026-10-21T13:00:00Z"  # the Oct 22 duplicate never counts
     assert r01["last_checkin_local"] == "2026-10-21T08:00:00-05:00"
     r03 = rows["R03"]
@@ -129,7 +135,7 @@ def test_before_any_run(api: TestClient, roster: Session, principals: Principals
     assert body["meta"]["as_of"] is None
     assert {r["status"] for r in body["items"]} == {"baseline_forming"}
     assert body["summary"] == {"changed": 0, "needs_attention": 0, "learning": 10, "usual": 0}
-    assert {tuple(r["last_30_days"].values()) for r in body["items"]} == {(0, 0, 0, 0)}
+    assert {tuple(r["last_30_days"].values()) for r in body["items"]} == {(0, 0, 0, 0, 0)}
 
 
 @pytest.mark.req("API-075", "API-076", "D-41", "D-82", "FEAT-028-FR-01", "FEAT-028-FR-02",

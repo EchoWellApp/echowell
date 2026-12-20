@@ -73,6 +73,7 @@ class ActivityCounts:
     set_aside: int = 0
     quarantined: int = 0
     missed: int = 0
+    used_days: int = 0  # local days with at least one usable check-in (same as analytics used_days)
 
 
 def activity_counts(
@@ -81,6 +82,8 @@ def activity_counts(
     """Used, set aside, quarantined and missed in each resident's window (DB-041, FR-135).
 
     Duplicates are never counted (AGT-053); missed = `missing_resident` + `missing_device_gap`.
+    `used_days` counts local days with at least one usable check-in, so a resident with several
+    check-ins a day never reads as more used days than days in the window (issue #64, UX-063).
     """
     people = list(residents)
     if not people:
@@ -107,7 +110,19 @@ def activity_counts(
         )
         .group_by(DayLedgerEntry.resident_id)
     ).all()
+    used_day_rows = session.execute(
+        select(ProcessedSession.resident_id, func.count(func.distinct(ProcessedSession.local_date)))
+        .join(Resident, Resident.id == ProcessedSession.resident_id)
+        .where(
+            ProcessedSession.resident_id.in_(ids),
+            ProcessedSession.status == SessionStatus.USABLE,
+            ProcessedSession.local_date.between(start, as_of_date),
+        )
+        .group_by(ProcessedSession.resident_id)
+    ).all()
     counts: dict[uuid.UUID, dict[str, int]] = {rid: {} for rid in ids}
+    for resident_id, count in used_day_rows:
+        counts[resident_id]["used_days"] = count
     for resident_id, status, count in status_rows:
         counts[resident_id][str(status)] = count
     for resident_id, count in missed_rows:
@@ -118,6 +133,7 @@ def activity_counts(
             set_aside=c.get(SessionStatus.SET_ASIDE, 0),
             quarantined=c.get(SessionStatus.QUARANTINED, 0),
             missed=c.get("missed", 0),
+            used_days=c.get("used_days", 0),
         )
         for rid, c in counts.items()
     }

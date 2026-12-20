@@ -44,6 +44,17 @@ describe("ChartBanner", () => {
     expect(screen.getByRole("region")).toHaveTextContent("!Needs attention");
   });
 
+  it("counts days with a usable check-in, not check-ins (issue #64)", () => {
+    // Synthetic: 40 usable check-ins on 5 of the 7 days since enrolment.
+    const busy = {
+      ...as(R09),
+      window: { ...R09.window, days: 7 },
+      last_30_days: { ...R09.last_30_days, used: 40, used_days: 5 },
+    } as ResidentDetail;
+    render(<ChartBanner resident={busy} />);
+    expect(facts()[2]).toBe("Usable check-ins, last 30 days: 5 of 7");
+  });
+
   it("shows dashes while loading and 'No check-ins yet' without a check-in", () => {
     const { rerender } = render(<ChartBanner resident={null} residentCode="R05" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("R05");

@@ -61,7 +61,8 @@
     "used": 30,
     "set_aside": 0,
     "quarantined": 0,
-    "missed": 0
+    "missed": 0,
+    "used_days": 30
   },
   "explanation": {
     "compared_with": "own_baseline",

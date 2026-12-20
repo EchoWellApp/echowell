@@ -196,6 +196,7 @@ def _counts(f: ResidentFacts) -> dict[str, int]:
         "set_aside": c.set_aside,
         "quarantined": c.quarantined,
         "missed": c.missed,
+        "used_days": c.used_days,
     }
 
 

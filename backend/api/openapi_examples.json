@@ -273,7 +273,8 @@
       "used": 30,
       "set_aside": 0,
       "quarantined": 0,
-      "missed": 0
+      "missed": 0,
+      "used_days": 30
      }
     },
     {
@@ -304,7 +305,8 @@
       "used": 22,
       "set_aside": 7,
       "quarantined": 0,
-      "missed": 1
+      "missed": 1,
+      "used_days": 22
      }
     },
     {
@@ -335,7 +337,8 @@
       "used": 13,
       "set_aside": 5,
       "quarantined": 0,
-      "missed": 12
+      "missed": 12,
+      "used_days": 13
      }
     },
     {
@@ -364,7 +367,8 @@
       "used": 30,
       "set_aside": 0,
       "quarantined": 0,
-      "missed": 0
+      "missed": 0,
+      "used_days": 30
      }
     }
    ],
@@ -442,7 +446,8 @@
     "used": 30,
     "set_aside": 0,
     "quarantined": 0,
-    "missed": 0
+    "missed": 0,
+    "used_days": 30
    },
    "explanation": {
     "compared_with": "own_baseline",

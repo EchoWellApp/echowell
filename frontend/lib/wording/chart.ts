@@ -76,7 +76,8 @@ export function bannerDeviceText(device: ResidentDetail["device"]): string {
   return code;
 }
 
-/** "30 of 30", "13 of 30". */
+/** "30 of 30", "13 of 30": days with a usable check-in of days in the window (UX-063). Days, not
+ * check-ins, so several check-ins a day never read as "40 of 7" (issue #64, as the Study team page). */
 export const bannerUsableText = (used: number, days: number) => `${used} of ${days}`;
 
 /** "Complete" or "13 of 16". */
