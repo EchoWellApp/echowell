@@ -22,7 +22,9 @@ export function sectionFromPath(pathname: string | null | undefined): ChartSecti
 }
 
 /** The `residentCode` route parameter as a string ("" when absent). */
-export function codeParam(params: Record<string, string | string[]> | null | undefined): string {
+export function codeParam(
+  params: Record<string, string | string[] | undefined> | null | undefined,
+): string {
   const raw = params?.residentCode;
   const value = Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
   try {
