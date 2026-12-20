@@ -2,7 +2,8 @@
 # DEP-082; TRD 24 D-71, D-99; FEAT-086).
 # Staging itself is deployed by the platform GitHub integrations on every merge to `main`: the
 # Netlify staging site builds `main` and Render `staging` (`echowell-api`, `echowell-nightly-staging`)
-# deploys "After CI checks pass" (CIC-001). This workflow deploys nothing and holds no platform
+# deploys "On commit" (render.yaml; was "After CI checks pass", CIC-001, until it deadlocked with this
+# workflow's own wait job on Dec 20, 2026). This workflow deploys nothing and holds no platform
 # token: it waits until staging serves the pushed commit, re-seeds the staging database when
 # DEP-074 applies, and runs the staging smoke tests. Secrets exist only in the GitHub environment
 # `staging` (deployment branch rule `main`, CIC-043) and are passed via `env:` (CIC-092).
