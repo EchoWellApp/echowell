@@ -152,7 +152,7 @@ The executor cannot be forced to fail from outside the process; this case runs t
 
 | Step | Action | Expected Result |
 |---|---|---|
-| 1 | POST `r09_1021.json` with `schema_version` "0.2" | HTTP 422 `type` "urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION" |
+| 1 | POST `r09_1021.json` with `schema_version` "0.3" | HTTP 422 `type` "urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION" |
 | 2 | POST with `timestamp_utc` "2026-10-01T19:45:11Z" (ISO form instead of `YYYY-MM-DD HH:MM:SS`) | HTTP 422 `VALIDATION_ERROR`; `errors` = one item with `field` "timestamp_utc" and `code` "invalid_format" |
 | 3 | POST the text `{not json` with `Content-Type: application/json` | HTTP 422 `VALIDATION_ERROR` |
 | 4 | `SELECT count(*) FROM raw_sessions;` | Unchanged (0 on a fresh database) |

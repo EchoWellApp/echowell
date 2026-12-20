@@ -455,7 +455,7 @@ components:
     DeviceCode: {type: string, pattern: "^[A-Z0-9]{1,16}$", examples: ["D07B"], description: "single pattern for device codes in all TRDs (TRD 20 devices_device_code_ck)"}
     SessionId: {type: string, pattern: "^[A-Z0-9]{1,16}-[0-9]{8}-[0-9]{2}$", examples: ["R09-20261021-01"]}
     ProcessedStatus: {type: string, enum: [usable, set_aside, quarantined, duplicate]}
-    IngestOutcome: {type: string, enum: [usable, set_aside, quarantined, duplicate, pending]}
+    IngestOutcome: {type: string, enum: [usable, set_aside, quarantined, duplicate, pending, not_scored]}
     DayStatus: {type: string, enum: [checked_in, missing_resident, missing_device_gap]}
     DisplayStatus: {type: string, enum: [alarm_on, no_alarm, baseline_forming], description: "pipeline status (TRD 23 §4.4.3); the UI maps status + needs_attention to Changed / Needs attention / Learning / Usual (TRD 24 D-109)"}
     AttentionReason: {type: string, enum: [baseline_stalled, high_set_aside], description: "subset of DataAlertKind that sets needs_attention (TRD 24 D-109, D-114; OQ-31)"}
@@ -618,14 +618,14 @@ components:
     IngestRecord:
       type: object
       additionalProperties: false
-      description: Schema v0.1; property order equals the SRC-05 CSV header. Feature names are placeholders (OQ-03) mapped by configuration.
+      description: Schema v0.1 or v0.2; property order equals the SRC-05 CSV header, then the five optional v0.2 fields (TRD 10 §4.4a). Feature names are placeholders (OQ-03) mapped by configuration.
       required: [schema_version, session_id, resident_id, device_id, timestamp_utc, mic_noise_level_dbfs, audio_quality_flag,
                  extraction_software_version, device_firmware_version, speech_duration_s, phrase_id,
                  loudness_dbfs, total_phrase_duration_s, speech_rate_syl_per_s, articulation_rate_syl_per_s, number_of_pauses,
                  pause_fraction, voiced_fraction, mean_f0_hz, f0_variability_st, jitter_local_pct, shimmer_local_pct, hnr_db,
                  cpps_db, alpha_ratio_db, hammarberg_index_db, mfcc1, mfcc2, mfcc3, mfcc4]
       properties:
-        schema_version: {type: string, enum: ["0.1"]}
+        schema_version: {type: string, enum: ["0.1", "0.2"]}
         session_id: {$ref: "#/components/schemas/SessionId"}
         resident_id: {$ref: "#/components/schemas/ResidentCode"}
         device_id: {$ref: "#/components/schemas/DeviceCode"}
@@ -655,6 +655,11 @@ components:
         mfcc2: {type: number}
         mfcc3: {type: number}
         mfcc4: {type: number}
+        session_type: {type: [string, "null"], enum: [routine, activation_test, acoustic_test, two_speaker, commissioning, null], default: null, description: "v0.2 only; missing means routine"}
+        speaker_label: {type: [string, "null"], enum: [A, B, null], default: null, description: "v0.2 only; who spoke in a labelled two_speaker session"}
+        speaker_check: {type: [string, "null"], enum: [match, other, uncertain, not_run, null], default: null, description: "v0.2 only; on-device speaker verification result"}
+        speaker_score: {type: [number, "null"], minimum: 0, maximum: 1, default: null, description: "v0.2 only; speaker verification confidence"}
+        snr_db: {type: [number, "null"], default: null, description: "v0.2 only; signal-to-noise ratio"}
     IngestResult:
       type: object
       required: [raw_session_id, arrival_seq, session_id, status_after_processing, reasons, pipeline_run_id]

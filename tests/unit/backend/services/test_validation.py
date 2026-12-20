@@ -197,7 +197,10 @@ def test_schema_versions() -> None:
 
 @pytest.mark.req("ING-014", "FEAT-023-FR-04")
 def test_validator_registry() -> None:
-    assert validation.VALIDATORS == {"0.1": validation.validate_v0_1}
+    assert validation.VALIDATORS == {
+        "0.1": validation.validate_v0_1,
+        "0.2": validation.validate_v0_2,
+    }
 
 
 @pytest.mark.req("API-036", "API-037", "API-038", "API-039", "FEAT-023-FR-13", "FEAT-023-FR-14",
@@ -308,3 +311,67 @@ def test_every_src_05_row_validates() -> None:
     for number, row in enumerate(rows, start=1):
         result = validation.validate(row, source="csv", context=context)
         assert result.accepted, (number, result.errors)
+
+
+# --- schema v0.2: optional home-use fields (TRD 10 §4.4a) --------------------------------------
+
+V02 = frozenset({"0.1", "0.2"})
+
+
+def test_v0_2_without_optional_fields_stores_nulls() -> None:
+    result = check(record(schema_version="0.2"), supported_versions=V02)
+    assert result.accepted
+    assert result.values["schema_version"] == "0.2"
+    assert {k: result.values[k] for k in validation.V0_2_FIELDS} == dict.fromkeys(
+        validation.V0_2_FIELDS
+    )
+
+
+def test_v0_1_rows_also_carry_null_v0_2_columns() -> None:
+    result = check(record(), supported_versions=V02)
+    assert result.accepted
+    assert all(result.values[k] is None for k in validation.V0_2_FIELDS)
+
+
+def test_v0_2_accepts_every_optional_field() -> None:
+    raw = record(
+        schema_version="0.2", session_type="two_speaker", speaker_label="B",
+        speaker_check="other", speaker_score=0.31, snr_db=12.5,
+    )  # fmt: skip
+    result = check(raw, supported_versions=V02)
+    assert result.accepted
+    assert result.values["session_type"] == "two_speaker"
+    assert result.values["speaker_label"] == "B"
+    assert result.values["speaker_check"] == "other"
+    assert result.values["speaker_score"] == 0.31
+    assert result.values["snr_db"] == 12.5
+
+
+def test_v0_1_rejects_the_v0_2_fields() -> None:
+    result = check(record(session_type="routine"), supported_versions=V02)
+    assert codes(result) == [("session_type", "extra_forbidden")]
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"session_type": "nap"}, ("session_type", "invalid_enum")),
+        ({"session_type": 3}, ("session_type", "invalid_type")),
+        ({"speaker_check": "maybe"}, ("speaker_check", "invalid_enum")),
+        ({"speaker_label": "C", "session_type": "two_speaker"}, ("speaker_label", "invalid_enum")),
+        ({"speaker_label": "A", "session_type": "routine"}, ("speaker_label", "invalid_enum")),
+        ({"speaker_label": "A"}, ("speaker_label", "invalid_enum")),
+        ({"speaker_score": 1.5}, ("speaker_score", "out_of_range")),
+        ({"speaker_score": "0.5"}, ("speaker_score", "invalid_type")),
+        ({"snr_db": float("inf")}, ("snr_db", "non_finite")),
+    ],
+)
+def test_v0_2_reject_rules(changes: dict[str, Any], expected: tuple[str, str]) -> None:
+    result = check(record(schema_version="0.2", **changes), supported_versions=V02)
+    assert codes(result) == [expected]
+
+
+def test_v0_2_reports_optional_and_core_violations_together() -> None:
+    raw = record(schema_version="0.2", session_type="nap", device_id="D99")
+    result = check(raw, supported_versions=V02)
+    assert set(codes(result)) == {("session_type", "invalid_enum"), ("device_id", "unknown_device")}

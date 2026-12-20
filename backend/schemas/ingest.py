@@ -23,18 +23,20 @@ from backend.schemas.common import (
     SessionId,
 )
 
-type IngestOutcome = Literal["usable", "set_aside", "quarantined", "duplicate", "pending"]
+type IngestOutcome = Literal[
+    "usable", "set_aside", "quarantined", "duplicate", "pending", "not_scored"
+]
 type IngestSource = Literal["api_single", "api_batch", "csv_upload", "seed"]
 _Version = Annotated[str, Field(min_length=1, max_length=64)]
 
 
 class IngestRecord(RequestModel):
-    """Schema v0.1; property order equals the SRC-05 CSV header. Feature names are placeholders
-    (OQ-03) mapped by configuration."""
+    """Schema v0.1 or v0.2; property order equals the SRC-05 CSV header, then the five optional
+    v0.2 fields (TRD 10 §4.4a). Feature names are placeholders (OQ-03) mapped by configuration."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    schema_version: Literal["0.1"]
+    schema_version: Literal["0.1", "0.2"]
     session_id: SessionId
     resident_id: ResidentCode
     device_id: DeviceCode
@@ -67,6 +69,20 @@ class IngestRecord(RequestModel):
     mfcc2: float
     mfcc3: float
     mfcc4: float
+    session_type: (
+        Literal["routine", "activation_test", "acoustic_test", "two_speaker", "commissioning"]
+        | None
+    ) = Field(default=None, description="v0.2 only; missing means routine")
+    speaker_label: Literal["A", "B"] | None = Field(
+        default=None, description="v0.2 only; who spoke in a labelled two_speaker session"
+    )
+    speaker_check: Literal["match", "other", "uncertain", "not_run"] | None = Field(
+        default=None, description="v0.2 only; on-device speaker verification result"
+    )
+    speaker_score: float | None = Field(
+        default=None, ge=0, le=1, description="v0.2 only; speaker verification confidence"
+    )
+    snr_db: float | None = Field(default=None, description="v0.2 only; signal-to-noise ratio")
 
 
 class IngestBatchRequest(RequestModel):

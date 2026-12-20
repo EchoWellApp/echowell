@@ -921,10 +921,10 @@ export interface components {
             records: components["schemas"]["IngestRecord"][];
         };
         /** @enum {string} */
-        IngestOutcome: "usable" | "set_aside" | "quarantined" | "duplicate" | "pending";
+        IngestOutcome: "usable" | "set_aside" | "quarantined" | "duplicate" | "pending" | "not_scored";
         /**
-         * @description Schema v0.1; property order equals the SRC-05 CSV header. Feature names are placeholders
-         *     (OQ-03) mapped by configuration.
+         * @description Schema v0.1 or v0.2; property order equals the SRC-05 CSV header, then the five optional
+         *     v0.2 fields (TRD 10 §4.4a). Feature names are placeholders (OQ-03) mapped by configuration.
          */
         IngestRecord: {
             alpha_ratio_db: number;
@@ -950,10 +950,35 @@ export interface components {
             pause_fraction: number;
             phrase_id: string;
             resident_id: components["schemas"]["ResidentCode"];
-            /** @constant */
-            schema_version: "0.1";
+            /** @enum {string} */
+            schema_version: "0.1" | "0.2";
             session_id: components["schemas"]["SessionId"];
+            /**
+             * @description v0.2 only; missing means routine
+             * @default null
+             */
+            session_type: ("routine" | "activation_test" | "acoustic_test" | "two_speaker" | "commissioning") | null;
             shimmer_local_pct: number;
+            /**
+             * @description v0.2 only; signal-to-noise ratio
+             * @default null
+             */
+            snr_db: number | null;
+            /**
+             * @description v0.2 only; on-device speaker verification result
+             * @default null
+             */
+            speaker_check: ("match" | "other" | "uncertain" | "not_run") | null;
+            /**
+             * @description v0.2 only; who spoke in a labelled two_speaker session
+             * @default null
+             */
+            speaker_label: ("A" | "B") | null;
+            /**
+             * @description v0.2 only; speaker verification confidence
+             * @default null
+             */
+            speaker_score: number | null;
             speech_duration_s: number;
             speech_rate_syl_per_s: number;
             /** @example 2026-10-21 19:07:50 */

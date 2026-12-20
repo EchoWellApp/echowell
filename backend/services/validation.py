@@ -37,6 +37,18 @@ RECORD_FIELDS: tuple[str, ...] = (
 )
 CANONICAL_FIELDS: tuple[str, ...] = RECORD_FIELDS + FEATURE_KEYS  # the SRC-05 header order
 
+# Optional fields of schema v0.2 (TRD 10 §4.4a, student home testbed). Rejected as extra in v0.1.
+SESSION_TYPES = ("routine", "activation_test", "acoustic_test", "two_speaker", "commissioning")
+SPEAKER_LABELS = ("A", "B")
+SPEAKER_CHECKS = ("match", "other", "uncertain", "not_run")
+V0_2_FIELDS: tuple[str, ...] = (
+    "session_type",
+    "speaker_label",
+    "speaker_check",
+    "speaker_score",
+    "snr_db",
+)
+
 # Columns of the answer key that must never be ingested (ING-053).
 ANSWER_KEY_COLUMNS = frozenset(
     {
@@ -201,8 +213,9 @@ def map_names(
     mapped: dict[str, Any] = {}
     for name, value in raw.items():
         canonical = name_map.get(name, name)
-        if canonical not in CANONICAL_FIELDS or canonical in mapped:
-            result.error(name, "extra_forbidden", "This field is not part of schema v0.1.")
+        known = canonical in CANONICAL_FIELDS or canonical in V0_2_FIELDS
+        if not known or canonical in mapped:
+            result.error(name, "extra_forbidden", "This field is not part of the schema.")
             continue
         mapped[canonical] = value
     return mapped
@@ -224,10 +237,16 @@ def validate(raw: Any, *, source: Source, context: ValidationContext) -> Validat
         result.error(
             "schema_version", "unsupported_schema_version", "This schema version is not supported."
         )
+    if version != "0.2":
+        for name in V0_2_FIELDS:
+            if name in record:
+                result.error(name, "extra_forbidden", "This field needs schema_version 0.2.")
     validator = VALIDATORS.get(version if isinstance(version, str) else "", validate_v0_1)
     validator(record, source, context, result)
     if result.accepted:
         result.values["schema_version"] = version  # stored as received (ING-015)
+        for name in V0_2_FIELDS:
+            result.values.setdefault(name, None)  # every stored row carries the v0.2 columns
     return result
 
 
@@ -391,10 +410,62 @@ def validate_v0_1(
     result.values = values
 
 
+# --- schema v0.2 ------------------------------------------------------------------------------
+
+
+def _choice(
+    record: Mapping[str, Any], name: str, allowed: tuple[str, ...], result: ValidationResult
+) -> str | None:
+    value = record.get(name)
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):
+        result.error(name, "invalid_type", f"{name} must be a string.")
+        return None
+    if value not in allowed:
+        result.error(name, "invalid_enum", f"{name} must be one of: {', '.join(allowed)}.")
+        return None
+    return value
+
+
+def _optional_number(
+    record: Mapping[str, Any], name: str, source: Source, result: ValidationResult
+) -> float | None:
+    value = record.get(name)
+    if value is None or (source == "csv" and value == ""):
+        return None
+    return _number(value, name, source, result)
+
+
+def validate_v0_2(
+    record: Mapping[str, Any], source: Source, context: ValidationContext, result: ValidationResult
+) -> None:
+    """Schema v0.1 plus five optional home-use fields (TRD 10 §4.4a). A missing or null optional
+    field is stored as NULL; the v0.1 rules apply unchanged to every other field."""
+    extra: dict[str, Any] = {
+        "session_type": _choice(record, "session_type", SESSION_TYPES, result),
+        "speaker_label": _choice(record, "speaker_label", SPEAKER_LABELS, result),
+        "speaker_check": _choice(record, "speaker_check", SPEAKER_CHECKS, result),
+        "speaker_score": _optional_number(record, "speaker_score", source, result),
+        "snr_db": _optional_number(record, "snr_db", source, result),
+    }
+    if extra["speaker_label"] is not None and extra["session_type"] != "two_speaker":
+        result.error(
+            "speaker_label", "invalid_enum",
+            "speaker_label is only allowed when session_type is two_speaker.",
+        )  # fmt: skip
+    score = extra["speaker_score"]
+    if score is not None and not 0.0 <= score <= 1.0:
+        result.error("speaker_score", "out_of_range", "speaker_score must be between 0 and 1.")
+    validate_v0_1(record, source, context, result)
+    if result.accepted:
+        result.values.update(extra)
+
+
 Validator = Callable[[Mapping[str, Any], Source, ValidationContext, ValidationResult], None]
 
 # Schema-version registry (ING-014): a new version adds an entry, existing ones stay unchanged.
-VALIDATORS: dict[str, Validator] = {"0.1": validate_v0_1}
+VALIDATORS: dict[str, Validator] = {"0.1": validate_v0_1, "0.2": validate_v0_2}
 
 
 def csv_header_errors(header: list[str], name_map: Mapping[str, str]) -> list[FieldError]:

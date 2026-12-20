@@ -46,7 +46,7 @@ TC-097-01, TC-097-02, TC-097-06, TC-097-07 and TC-097-10 can already be run toda
 
 | Step | Action | Expected Result |
 |---|---|---|
-| 1 | POST the record of TC-097-01 without the extra field and with `"schema_version": "0.2"` | `422`; request-level code `UNSUPPORTED_SCHEMA_VERSION`; field `schema_version` code `unsupported_schema_version` "This schema version is not supported." |
+| 1 | POST the record of TC-097-01 without the extra field and with `"schema_version": "0.3"` | `422`; request-level code `UNSUPPORTED_SCHEMA_VERSION`; field `schema_version` code `unsupported_schema_version` "This schema version is not supported." |
 | 2 | `SELECT count(*) FROM raw_sessions WHERE session_id = 'R01-20261029-09';` | `0` |
 | 3 | `SELECT value FROM config_parameters WHERE key = 'supported_schema_versions';` | `["0.1"]` in both profiles |
 
