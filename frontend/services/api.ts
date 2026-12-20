@@ -17,6 +17,9 @@ import type {
   Health,
   IngestBatch,
   IngestBatchAccepted,
+  NonUserCheckinList,
+  NonUserDeleted,
+  ParticipantDataDeleted,
   Passkey,
   PasskeyAdded,
   PasskeyOptions,
@@ -229,6 +232,23 @@ export const verifyRecoveryCode = (recoveryCode: string) =>
     keepTokenOn401: true,
   });
 export const getUiConfig = () => json<UiConfig>("/config/ui");
+
+// In-app deletion: admin with a passkey sign-in (TRD 12 SEC-203; D-195). A 401 here means the
+// passkey step is missing, which must not sign the admin out.
+export const deleteParticipantData = (c: string, confirm: string, withdrawnOn: string | null) =>
+  json<ParticipantDataDeleted>(`/residents/${code(c)}/delete-data`, {
+    method: "POST",
+    body: { confirm_resident_code: confirm, withdrawn_on: withdrawnOn },
+    keepTokenOn401: true,
+  });
+export const getNonUserCheckins = () =>
+  json<NonUserCheckinList>("/non-user-checkins", { keepTokenOn401: true });
+export const deleteNonUserCheckins = (ids: string[]) =>
+  json<NonUserDeleted>("/non-user-checkins/delete", {
+    method: "POST",
+    body: { raw_session_ids: ids, confirm: "DELETE" },
+    keepTokenOn401: true,
+  });
 
 // Residents
 export const getResidents = () =>

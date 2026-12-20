@@ -246,6 +246,12 @@ def authorize(endpoint: str) -> Callable[..., Principal]:
                 raise MfaRequiredError(  # TRD 12 §4.3a
                     "Sign in with your passkey to continue.", headers=BEARER_CHALLENGE
                 )
+            if access.require_mfa and not claims.mfa and user.role.value in access.roles:
+                raise MfaRequiredError(  # TRD 12 SEC-203
+                    "This action needs a passkey sign-in. Add a passkey under Sign-in "
+                    "protection, then sign in again.",
+                    headers=BEARER_CHALLENGE,
+                )
             set_context(actor=ActorType.USER.value, user_id=str(user.id))
             if user.role.value not in access.roles:
                 _deny(audit, request, ActorType.USER, str(user.id), "Not allowed for this role.")

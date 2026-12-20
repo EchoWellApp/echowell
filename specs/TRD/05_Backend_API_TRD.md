@@ -314,6 +314,7 @@ Error code catalogue (complete; no other codes may be emitted):
 | TOKEN_EXPIRED | 401 | Token expired | JWT `exp` passed |
 | TOKEN_INVALID | 401 | Token invalid | bad signature/claims, user inactive or missing |
 | MFA_REQUIRED | 401 | Passkey sign-in required | the user has a passkey and the token has not passed the passkey step (TRD 12 §4.3a) |
+| DELETION_NOT_ALLOWED | 409 | Deletion not allowed | in-app deletion refused: after the dataset lock or already purged (D-195, IRB D7) |
 | PASSKEY_INVALID | 401 | Passkey not verified | a passkey response or recovery code could not be verified (TRD 12 §4.3a) |
 | API_KEY_INVALID | 401 | API key invalid | missing/unknown/inactive key |
 | FORBIDDEN | 403 | Not allowed for this role | role check fails, or API key lacks the required scope |

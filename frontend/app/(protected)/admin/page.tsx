@@ -3,6 +3,7 @@
 // API call is made).
 import { AccessDenied } from "@/components/AccessDenied/AccessDenied";
 import { AdminPanel } from "@/components/AdminPanel/AdminPanel";
+import { ParticipantDataSection } from "@/components/ParticipantDataSection/ParticipantDataSection";
 import { PasskeySection } from "@/components/PasskeySection/PasskeySection";
 import { useAuth } from "@/lib/AuthProvider";
 import { useDocumentTitle } from "@/lib/hooks";
@@ -18,6 +19,7 @@ export default function AdminPage() {
       <h1>{ADMIN_TITLE}</h1>
       <AdminPanel />
       <PasskeySection />
+      <ParticipantDataSection />
     </div>
   );
 }

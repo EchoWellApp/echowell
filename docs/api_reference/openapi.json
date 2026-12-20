@@ -84,7 +84,7 @@
             }
           }
         },
-        "description": "ALERT_CLOSED | EMAIL_ALREADY_EXISTS | LAST_ADMIN | PIPELINE_RUN_IN_PROGRESS",
+        "description": "ALERT_CLOSED | EMAIL_ALREADY_EXISTS | LAST_ADMIN | PIPELINE_RUN_IN_PROGRESS | DELETION_NOT_ALLOWED",
         "headers": {
           "X-Request-ID": {
             "$ref": "#/components/headers/XRequestID"
@@ -2683,6 +2683,99 @@
         ],
         "type": "object"
       },
+      "NonUserCheckin": {
+        "properties": {
+          "device_code": {
+            "type": "string"
+          },
+          "raw_session_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "resident_code": {
+            "$ref": "#/components/schemas/ResidentCode"
+          },
+          "speaker_check": {
+            "enum": [
+              "other",
+              "uncertain"
+            ],
+            "type": "string"
+          },
+          "speaker_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timestamp_utc": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw_session_id",
+          "resident_code",
+          "device_code",
+          "timestamp_utc",
+          "speaker_check",
+          "speaker_score"
+        ],
+        "type": "object"
+      },
+      "NonUserCheckinList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NonUserCheckin"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "NonUserDeleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "const": "DELETE",
+            "type": "string"
+          },
+          "raw_session_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "raw_session_ids",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "NonUserDeleted": {
+        "properties": {
+          "deleted": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "type": "object"
+      },
       "NoteType": {
         "enum": [
           "observation",
@@ -2746,6 +2839,55 @@
           "total",
           "limit",
           "offset"
+        ],
+        "type": "object"
+      },
+      "ParticipantDataDeleted": {
+        "properties": {
+          "resident_code": {
+            "$ref": "#/components/schemas/ResidentCode"
+          },
+          "row_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "withdrawn_on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resident_code",
+          "withdrawn_on",
+          "row_counts"
+        ],
+        "type": "object"
+      },
+      "ParticipantDeleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_resident_code": {
+            "maxLength": 16,
+            "minLength": 1,
+            "type": "string"
+          },
+          "withdrawn_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "used only when the participant is still active; default today"
+          }
+        },
+        "required": [
+          "confirm_resident_code"
         ],
         "type": "object"
       },
@@ -6149,6 +6291,93 @@
         ]
       }
     },
+    "/non-user-checkins": {
+      "get": {
+        "operationId": "listNonUserCheckins",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonUserCheckinList"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List Non User Checkins",
+        "tags": [
+          "residents"
+        ]
+      }
+    },
+    "/non-user-checkins/delete": {
+      "post": {
+        "operationId": "deleteNonUserCheckins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NonUserDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonUserDeleted"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete Non User Checkins",
+        "tags": [
+          "residents"
+        ]
+      }
+    },
     "/pipeline/run": {
       "post": {
         "operationId": "startPipelineRun",
@@ -6801,6 +7030,67 @@
           }
         ],
         "summary": "List Checkins",
+        "tags": [
+          "residents"
+        ]
+      }
+    },
+    "/residents/{resident_code}/delete-data": {
+      "post": {
+        "operationId": "deleteParticipantData",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ResidentCodePath"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipantDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantDataDeleted"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestID"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete Participant Data",
         "tags": [
           "residents"
         ]

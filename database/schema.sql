@@ -174,6 +174,85 @@ CREATE TYPE public.user_role AS ENUM (
 );
 
 --
+-- Name: delete_non_user_sessions(uuid[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.delete_non_user_sessions(p_ids uuid[]) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  n integer;
+BEGIN
+  PERFORM set_config('echowell.allow_purge', 'on', true);
+  -- never processed since schema v0.2 (ING-060); older derived rows go first (scores cascade)
+  DELETE FROM processed_sessions WHERE raw_session_id IN (
+    SELECT rs.id FROM raw_sessions rs
+    WHERE rs.id = ANY(p_ids) AND rs.speaker_check IN ('other', 'uncertain')
+      AND coalesce(rs.session_type, 'routine') <> 'two_speaker');
+  DELETE FROM raw_sessions rs
+    WHERE rs.id = ANY(p_ids) AND rs.speaker_check IN ('other', 'uncertain')
+      AND coalesce(rs.session_type, 'routine') <> 'two_speaker';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  PERFORM set_config('echowell.allow_purge', 'off', true);
+  RETURN n;
+END
+$$;
+
+--
+-- Name: purge_participant_data(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.purge_participant_data(p_resident_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  r residents%ROWTYPE;
+  counts jsonb := '{}'::jsonb;
+  n bigint;
+BEGIN
+  SELECT * INTO r FROM residents WHERE id = p_resident_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'unknown resident' USING ERRCODE = 'EW002'; END IF;
+  IF r.status <> 'withdrawn' THEN
+    RAISE EXCEPTION 'resident is not withdrawn' USING ERRCODE = 'EW002';
+  END IF;
+  IF r.data_purged_at IS NOT NULL THEN
+    RAISE EXCEPTION 'resident already purged' USING ERRCODE = 'EW002';
+  END IF;
+  PERFORM set_config('echowell.allow_purge', 'on', true);
+  DELETE FROM scores WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('scores', n);
+  DELETE FROM cusum_state WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('cusum_state', n);
+  DELETE FROM data_alerts WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('data_alerts', n);
+  DELETE FROM alert_reviews
+    WHERE alert_id IN (SELECT id FROM alerts WHERE resident_id = p_resident_id);
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('alert_reviews', n);
+  DELETE FROM staff_notes WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('staff_notes', n);
+  DELETE FROM alerts WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('alerts', n);
+  DELETE FROM baselines WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('baselines', n);
+  DELETE FROM day_ledger WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('day_ledger', n);
+  DELETE FROM processed_sessions WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('processed_sessions', n);
+  DELETE FROM epochs WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('epochs', n);
+  DELETE FROM raw_sessions WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('raw_sessions', n);
+  DELETE FROM device_assignments WHERE resident_id = p_resident_id;
+  GET DIAGNOSTICS n = ROW_COUNT; counts := counts || jsonb_build_object('device_assignments', n);
+  UPDATE residents SET data_purged_at = now() WHERE id = p_resident_id;
+  PERFORM set_config('echowell.allow_purge', 'off', true);
+  RETURN counts;
+END
+$$;
+
+--
 -- Name: reject_mutation(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2022,6 +2101,20 @@ ALTER TABLE ONLY public.user_recovery_codes
 REVOKE USAGE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO echowell_app;
 GRANT USAGE ON SCHEMA public TO echowell_readonly;
+
+--
+-- Name: FUNCTION delete_non_user_sessions(p_ids uuid[]); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.delete_non_user_sessions(p_ids uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.delete_non_user_sessions(p_ids uuid[]) TO echowell_app;
+
+--
+-- Name: FUNCTION purge_participant_data(p_resident_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.purge_participant_data(p_resident_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.purge_participant_data(p_resident_id uuid) TO echowell_app;
 
 --
 -- Name: TABLE alembic_version; Type: ACL; Schema: public; Owner: -

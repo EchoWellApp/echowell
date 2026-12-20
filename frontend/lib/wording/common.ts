@@ -134,3 +134,33 @@ export const PASSKEY = {
   codesDone: "I saved them",
   unsupported: "This browser cannot use passkeys.",
 } as const;
+
+// In-app deletion (IRB D7 withdrawal and the weekly non-user deletion; D-195).
+export const DELETION = {
+  heading: "Participant data",
+  intro:
+    "Deleting needs a passkey sign-in. Deleted data cannot be recovered. Each deletion is recorded in the audit log by code only.",
+  needsPasskey:
+    "These actions need a passkey sign-in. Add a passkey under Sign-in protection, then sign out and sign in again.",
+  withdrawHeading: "Withdraw a participant and delete their data",
+  withdrawIntro:
+    "Use when a participant withdraws and asks for their data to be deleted. Their code stays listed as withdrawn from study, with no data. Not possible after the dataset lock on April 23, 2027.",
+  code: "Participant code",
+  withdrawnOn: "Withdrawal date (if not already withdrawn)",
+  confirmCode: "Type the participant code again to confirm",
+  withdrawButton: "Withdraw and delete data",
+  withdrawDone: (code: string, rows: number) =>
+    `Deleted ${rows} records for ${code}. ${code} stays listed as withdrawn from study.`,
+  withdrawFailed: "Nothing was deleted. Check the code and try again.",
+  locked: "Not deleted: the dataset is locked or this participant was already deleted.",
+  nonUserHeading: "Check-ins flagged as another person",
+  nonUserIntro:
+    "The device's speaker check thought these were not the enrolled participant. The IRB asks for them to be deleted at the weekly review, without being listened to. Labelled two-speaker sessions are never listed.",
+  nonUserNone: "Nothing flagged.",
+  selectAll: "Select all",
+  confirmWord: "Type DELETE to confirm",
+  deleteButton: "Delete selected",
+  deleteDone: (n: number) => `Deleted ${n} check-ins.`,
+  deleteFailed: "Nothing was deleted. Try again.",
+  columns: { when: "When (UTC)", code: "Participant", device: "Device", check: "Speaker check" },
+} as const;

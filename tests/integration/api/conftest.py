@@ -186,12 +186,14 @@ class Principals:
         self.raw_keys[name], self.keys[name] = raw, key
         return raw
 
-    def token(self, role: str, *, minutes: int = 60, secret: str = TEST_JWT_SECRET) -> str:
+    def token(
+        self, role: str, *, minutes: int = 60, secret: str = TEST_JWT_SECRET, mfa: bool = False
+    ) -> str:
         user = self.users[role]
-        return security.create_access_token(user.id, user.role.value, secret, minutes)
+        return security.create_access_token(user.id, user.role.value, secret, minutes, mfa=mfa)
 
-    def bearer(self, role: str) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.token(role)}"}
+    def bearer(self, role: str, *, mfa: bool = False) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.token(role, mfa=mfa)}"}
 
     def api_key(self, name: str) -> dict[str, str]:
         return {"X-API-Key": self.raw_keys[name]}
