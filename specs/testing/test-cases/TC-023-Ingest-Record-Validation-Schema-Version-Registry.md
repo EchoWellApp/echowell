@@ -20,7 +20,7 @@ FEAT-023 decides for every incoming feature record whether it may enter the immu
 | TC-023-01 | BASE record is accepted with no warnings and the payload kept verbatim | High | Positive |
 | TC-023-02 | Three violations in one record are all collected | High | Negative |
 | TC-023-03 | `loudness_dbfs = -35` is accepted with one `implausible_value` warning | High | Positive |
-| TC-023-04 | ISO timestamp is `invalid_format`; `schema_version` "0.2" is `UNSUPPORTED_SCHEMA_VERSION` | High | Negative |
+| TC-023-04 | ISO timestamp is `invalid_format`; `schema_version` "0.3" is `UNSUPPORTED_SCHEMA_VERSION` | High | Negative |
 | TC-023-05 | Unknown resident R11 → `UNKNOWN_RESIDENT`; withdrawn resident → `RESIDENT_WITHDRAWN` "resident withdrawn" | High | Negative |
 | TC-023-06 | Unknown device and session-ID prefix mismatch | High | Negative |
 | TC-023-07 | Request-code precedence when several record-level problems occur | Medium | Negative |
@@ -59,13 +59,13 @@ FEAT-023 decides for every incoming feature record whether it may enter the immu
 | 2 | `SELECT ingest_warnings FROM raw_sessions WHERE session_id = 'R02-20261031-03';` | Exactly one item `{"field": "loudness_dbfs", "code": "implausible_value", "message": "loudness_dbfs is outside its plausible range."}`; value `-35` not in the message |
 | 3 | Post BASE with `session_id` `R02-20261031-04` and `"loudness_dbfs": 0.5` | 422 `VALIDATION_ERROR`, `loudness_dbfs` `out_of_range` (must be ≤ 0) |
 
-### TC-023-04 ISO timestamp is `invalid_format`; `schema_version` "0.2" is `UNSUPPORTED_SCHEMA_VERSION`
+### TC-023-04 ISO timestamp is `invalid_format`; `schema_version` "0.3" is `UNSUPPORTED_SCHEMA_VERSION`
 
 | Step | Action | Expected Result |
 |---|---|---|
 | 1 | Post BASE (`R02-20261031-05`) with `"timestamp_utc": "2026-10-01T19:45:11Z"` | 422 `VALIDATION_ERROR`; `errors[]` has `{field: "timestamp_utc", code: "invalid_format"}` |
 | 2 | Repeat with `"2026-10-31 19:58:08+00:00"`, `"2026-10-31 19:58:08.5"` and `"2026/10/31 19:58:08"` | Each 422 with `timestamp_utc` `invalid_format` |
-| 3 | Post BASE (`R02-20261031-06`) with `"schema_version": "0.2"` | 422; `type` `urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION`, title `Unsupported schema version`; `errors[]` has `schema_version` `unsupported_schema_version` |
+| 3 | Post BASE (`R02-20261031-06`) with `"schema_version": "0.3"` | 422; `type` `urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION`, title `Unsupported schema version`; `errors[]` has `schema_version` `unsupported_schema_version` |
 | 4 | Post BASE (`R02-20261031-07`) with `"schema_version": 0.1` (number) | 422; `schema_version` `invalid_type` |
 
 ### TC-023-05 Unknown resident R11 → `UNKNOWN_RESIDENT`; withdrawn resident → `RESIDENT_WITHDRAWN` "resident withdrawn"
@@ -90,7 +90,7 @@ FEAT-023 decides for every incoming feature record whether it may enter the immu
 
 | Step | Action | Expected Result |
 |---|---|---|
-| 1 | Post BASE with `"schema_version": "0.2"`, `"resident_id": "R11"`, `"session_id": "R11-20261031-02"`, `"device_id": "D99"` | 422 `type` `urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION`; `errors[]` lists `unsupported_schema_version`, `unknown_resident` and `unknown_device` |
+| 1 | Post BASE with `"schema_version": "0.3"`, `"resident_id": "R11"`, `"session_id": "R11-20261031-02"`, `"device_id": "D99"` | 422 `type` `urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION`; `errors[]` lists `unsupported_schema_version`, `unknown_resident` and `unknown_device` |
 | 2 | Post BASE with `"resident_id": "R11"`, `"session_id": "R11-20261031-03"`, `"device_id": "D99"` | 422 `UNKNOWN_RESIDENT` (precedes `UNKNOWN_DEVICE`) |
 | 3 | Post BASE with `"device_id": "D99"`, `"session_id": "R03-20261031-02"` | 422 `UNKNOWN_DEVICE` (precedes `SESSION_ID_MISMATCH`) |
 | 4 | Post BASE with `"session_id": "R03-20261031-03"` and `"pause_fraction": 1.2` | 422 `SESSION_ID_MISMATCH`; `errors[]` also lists `pause_fraction` `out_of_range` |
@@ -218,7 +218,7 @@ Note: FEAT-023 is aligned to the TRD (TRD 24 D-184): `device_assignment_mismatch
 |---|---|---|
 | FEAT-023-AC-01 | `pause_fraction` 1.2, `number_of_pauses` 1.5 and extra `audio_base64` give three errors `out_of_range`, `not_integer`, `extra_forbidden` in one result | TC-023-02 |
 | FEAT-023-AC-02 | `loudness_dbfs` -35 accepted with one `implausible_value` warning on `loudness_dbfs` | TC-023-03 |
-| FEAT-023-AC-03 | `"2026-10-01T19:45:11Z"` → `invalid_format`; `schema_version` "0.2" → `UNSUPPORTED_SCHEMA_VERSION` | TC-023-04 |
+| FEAT-023-AC-03 | `"2026-10-01T19:45:11Z"` → `invalid_format`; `schema_version` "0.3" → `UNSUPPORTED_SCHEMA_VERSION` | TC-023-04 |
 | FEAT-023-AC-04 | R11 → `UNKNOWN_RESIDENT`; withdrawn resident → `RESIDENT_WITHDRAWN` with detail "resident withdrawn" | TC-023-05 |
 | FEAT-023-AC-05 | With `Loudness_sma3_amean` mapped to `loudness_dbfs`, the record is accepted with typed `loudness_dbfs` and payload keeping `Loudness_sma3_amean` | TC-023-13 |
 | FEAT-023-AC-06 | Two external names mapping to `loudness_dbfs` rejected at load; application refuses to start | TC-023-14 |

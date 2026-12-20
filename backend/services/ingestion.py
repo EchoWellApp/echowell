@@ -15,7 +15,7 @@ import json
 import logging
 import time
 import uuid
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
@@ -58,6 +58,7 @@ from backend.repositories.resident_repository import ResidentRepository
 from backend.services import audit_service, validation
 from backend.services.audit_service import AuditAction
 from backend.services.pipeline_runner import Actor, PipelineRunner, RunHandle
+from backend.services.session_kind import NOT_SCORED_OUTCOME, not_scored_reason
 from backend.services.validation import DeviceInfo, ResidentInfo, ValidationContext
 
 logger = logging.getLogger("backend.ingest")
@@ -352,6 +353,12 @@ class IngestService:
                 sorted(arrival.scope), PipelineTrigger.INGEST, actor=caller.actor
             )
             outcome, reasons = "pending", []
+            skipped = not_scored_reason(_Kind.of(result.values))
+            if skipped is not None:  # stored, never processed (TRD 10 §4.4a)
+                return 201, {
+                    **body_out, "status_after_processing": NOT_SCORED_OUTCOME,
+                    "reasons": [skipped], "pipeline_run_id": str(handle.id),
+                }  # fmt: skip
             if status == PipelineRunStatus.SUCCEEDED:
                 processed = ProcessedSessionRepository(self.session).by_raw_session(
                     arrival.raw_session_id
@@ -558,3 +565,15 @@ def check_startup_name_map(session_factory: Callable[[], Session], settings: Set
         logger.warning("name_map_check_skipped", extra={"event": "name_map_check_skipped"})
         return False
     return True
+
+
+@dataclass(frozen=True)
+class _Kind:
+    """The two v0.2 fields `not_scored_reason` reads, from validated values."""
+
+    session_type: str | None
+    speaker_check: str | None
+
+    @classmethod
+    def of(cls, values: Mapping[str, Any]) -> _Kind:
+        return cls(values.get("session_type"), values.get("speaker_check"))

@@ -52,6 +52,7 @@ from backend.models import DataAlert as DataAlertRow
 from backend.models import DeviceAssignment as AssignmentRow
 from backend.services import audit_service
 from backend.services.audit_service import AuditAction
+from backend.services.session_kind import is_scorable
 
 RESIDENT_KINDS = ("baseline_stalled", "possible_other_speaker", "high_set_aside")
 
@@ -108,7 +109,7 @@ def load_inputs(session: Session, scope: Sequence[str] | str) -> Inputs:
         select(RawSession).where(RawSession.resident_id.in_(ids)).order_by(RawSession.arrival_seq)
     ).all()
     return Inputs(
-        records=[_record(r) for r in raw],
+        records=[_record(r) for r in raw if is_scorable(r)],  # test and non-user rows stay raw
         residents=[
             ResidentInfo(c, by_code[c].enrolled_on, by_code[c].withdrawn_on,
                          by_code[c].status.value)

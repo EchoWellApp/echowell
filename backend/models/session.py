@@ -89,6 +89,25 @@ class RawSession(Base):
             "char_length(device_firmware_version) BETWEEN 1 AND 64",
             name="raw_sessions_versions_ck",
         ),
+        CheckConstraint(
+            "session_type IS NULL OR session_type IN ('routine', 'activation_test', "
+            "'acoustic_test', 'two_speaker', 'commissioning')",
+            name="raw_sessions_session_type_ck",
+        ),
+        CheckConstraint(
+            "speaker_label IS NULL OR (speaker_label IN ('A', 'B') AND "
+            "session_type = 'two_speaker')",
+            name="raw_sessions_speaker_label_ck",
+        ),
+        CheckConstraint(
+            "speaker_check IS NULL OR speaker_check IN ('match', 'other', 'uncertain', "
+            "'not_run')",
+            name="raw_sessions_speaker_check_ck",
+        ),
+        CheckConstraint(
+            "speaker_score IS NULL OR speaker_score BETWEEN 0 AND 1",
+            name="raw_sessions_speaker_score_ck",
+        ),
         Index("raw_sessions_session_id_idx", "session_id", "arrival_seq"),
         Index("raw_sessions_resident_ts_idx", "resident_id", "timestamp_utc", "arrival_seq"),
         Index("raw_sessions_device_ts_idx", "device_id", text("timestamp_utc DESC")),
@@ -151,6 +170,12 @@ class RawSession(Base):
     mfcc2: Mapped[float] = mapped_column(Double(), nullable=False)
     mfcc3: Mapped[float] = mapped_column(Double(), nullable=False)
     mfcc4: Mapped[float] = mapped_column(Double(), nullable=False)
+    # Schema v0.2 home-use fields (migration 0005); NULL on every v0.1 row.
+    session_type: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    speaker_label: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    speaker_check: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    speaker_score: Mapped[float | None] = mapped_column(Double(), nullable=True)
+    snr_db: Mapped[float | None] = mapped_column(Double(), nullable=True)
 
 
 class ProcessedSession(Base):

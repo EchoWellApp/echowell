@@ -124,6 +124,26 @@ Reject = record rejected (422 / ingest_rejections). Warn = record accepted; warn
 | ING-023 | Field-level codes in `errors[].code` shall be exactly: `missing_field`, `invalid_type`, `invalid_format`, `invalid_enum`, `out_of_range`, `not_integer`, `non_finite`, `extra_forbidden`, `unsupported_schema_version`, `session_id_mismatch`, `unknown_resident`, `resident_withdrawn`, `unknown_device`, `device_key_mismatch` (the record's `device_id` is not the device the API key is bound to; TRD 24 D-125); request-level problems use the TRD 05 codes `VALIDATION_ERROR`, `EMPTY_BATCH`, `CSV_HEADER_MISMATCH`. Warning codes shall be exactly: `implausible_value`, `session_id_date_mismatch`, `before_enrollment`, `device_inactive`, `timestamp_in_future`, `duplicate_payload_differs`. `device_assignment_mismatch` is a pipeline run warning (`pipeline_runs.warnings`, TRD 05 API-055), not an ingest warning (D-125). | Must | TRD 17, TRD 05 §4.7, §21 R19 | Test |
 | ING-024 | All 283 records of SRC-05 shall pass validation (no rejection) when the R01–R10 residents and devices D01, D02, D04, D05, D06, D07, D07B, D08, D09, D10 of section 4.9 exist. | Must | BR-15, SRC-05 | Test |
 
+### 4.4a Optional home-use fields (schema v0.2)
+
+Spring 2027 student home testbed (IRB v0.2). A device may send `schema_version` "0.2", which is schema v0.1 plus five optional fields. A missing or `null` field is stored as NULL. Schema v0.1 records are unchanged and still accepted; a v0.1 record that contains any of these five fields is rejected with `extra_forbidden`. CSV uploads stay on the 30-field v0.1 header.
+
+| Field | Type | Values | Meaning |
+|---|---|---|---|
+| `session_type` | string or null | `routine`, `activation_test`, `acoustic_test`, `two_speaker`, `commissioning` | Kind of session. Missing means `routine` (the daily phrase). Test sessions are started with the HAT button on the device. |
+| `speaker_label` | string or null | `A`, `B` | Who was talking in a labelled two-speaker session, taken from the printed speaker order card (A = enrolled person, B = consenting household member). Allowed only with `session_type` = `two_speaker` (else `invalid_enum`). It is the true answer the speaker check is compared against. |
+| `speaker_check` | string or null | `match`, `other`, `uncertain`, `not_run` | Result of on-device speaker verification (OQ-14). |
+| `speaker_score` | number or null | 0 to 1 | Confidence of the speaker check (else `out_of_range`). |
+| `snr_db` | number or null | finite | Signal-to-noise ratio of the recording, used to separate noisy check-ins from real voice change. |
+
+| ID | Requirement | Priority | Source | Verification |
+|---|---|---|---|---|
+| ING-060 | The engine (TRD 07) shall process only routine check-ins of the enrolled person: rows whose `session_type` is NULL or `routine` and whose `speaker_check` is not `other` or `uncertain`. Every other row is kept in `raw_sessions` for engineering analysis and never enters a baseline, score, alert, day ledger or screen (`backend/services/session_kind.py`, applied in `pipeline_persistence.load_inputs`). | Must | IRB v0.2 | Test |
+| ING-061 | For such a row `POST /api/v1/sessions` shall answer 201 with `status_after_processing` = `not_scored` and one plain-language reason. | Must | IRB v0.2 | Test |
+| ING-062 | Migration 0005 adds the five nullable columns with check constraints and adds "0.2" to `supported_schema_versions`. | Must | IRB v0.2 | Test |
+
+Context tags of the IRB (quiet room, TV on, near or far, another person present) are derived automatically from `snr_db`, the loudness features and `speaker_check`; participants never enter them.
+
 ### 4.5 Timestamp parsing and local time
 
 | ID | Requirement | Priority | Trace | Verification |
@@ -280,7 +300,7 @@ Worked check (SRC-05, as_of 2026-10-30 15:00 America/Chicago; 10 residents × 30
 - AC-ING-02: After the pipeline run, statuses equal SRC-03: usable 267, set_aside 12, quarantined 2, duplicate 2; ledger missing_resident 17, missing_device_gap 2 (R02 and R03 on 2026-10-12), with exact reason strings.
 - AC-ING-03: Re-uploading SRC-05 returns `duplicates = 283` and leaves every derived table unchanged.
 - AC-ING-04: Posting a record with `pause_fraction = 1.2` returns 422 `VALIDATION_ERROR` with errors[].code `out_of_range`; with `number_of_pauses = 1.5` errors[].code `not_integer`; with an extra field `audio_base64` errors[].code `extra_forbidden`; with `loudness_dbfs = −35` is accepted with warning `implausible_value`.
-- AC-ING-05: Posting `timestamp_utc = "2026-10-01T19:45:11Z"` returns 422 `VALIDATION_ERROR` with errors[].code `invalid_format`; posting `schema_version = "0.2"` returns 422 with type `urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION`.
+- AC-ING-05: Posting `timestamp_utc = "2026-10-01T19:45:11Z"` returns 422 `VALIDATION_ERROR` with errors[].code `invalid_format`; posting `schema_version = "0.3"` returns 422 with type `urn:echowell:error:UNSUPPORTED_SCHEMA_VERSION`.
 - AC-ING-06: Uploading the SRC-03 Annotated_sessions sheet exported as CSV returns 422 `CSV_HEADER_MISMATCH`; uploading SRC-06 returns 422 `CSV_HEADER_MISMATCH`; neither stores any row.
 - AC-ING-07: An UPDATE or DELETE on `raw_sessions` by the application role fails.
 - AC-ING-08: With `feature_name_map = {"Loudness_sma3_amean": "loudness_dbfs"}` a CSV using that header is accepted and stored with canonical column `loudness_dbfs` while `payload` keeps `Loudness_sma3_amean`.
@@ -305,7 +325,7 @@ Worked check (SRC-05, as_of 2026-10-30 15:00 America/Chicago; 10 residents × 30
 - OQ-07 AWS budget approval timing and account ownership (UND IT); device-to-cloud transport is Team 1's (ASM-05).
 - OQ-10 Late-arriving records (handled in TRD 07/08).
 - OQ-11 Data handling on participant withdrawal (ingestion stops with 422 "resident withdrawn").
-- OQ-14 Speaker verification output (not a v0.1 field).
+- OQ-14 Speaker verification output: carried by the v0.2 fields `speaker_check` and `speaker_score` (§4.4a); the on-device method and its threshold are Team 1 work (Spring 2027, week 7).
 - OQ-15 Store-and-forward after network outage (gaps are missing data).
 - OQ-01 Retention of raw records.
 
@@ -321,3 +341,4 @@ Worked check (SRC-05, as_of 2026-10-30 15:00 America/Chicago; 10 residents × 30
 | 0.5 | 26 Oct 2026 | Wireframe v0.2 (SRC-21; TRD 24 D-108 to D-114): ING-036 traces to SRC-21 (the duplicate caption is now in the Resident chart's Check-in log) | — |
 | 0.6 | 29 Oct 2026 | Checkpoint 4 review (GitHub PR #18 Q-2, Q-3; TRD 24 D-125): `device_assignment_mismatch` moved from the ingest warnings to the pipeline run warnings, matching TRD 05 API-055 and FEAT-026-FR-16; ING-023 adds the field code `device_key_mismatch` | — |
 | 0.7 | 4 Nov 2026 | Backend host Railway → Render (TRD 24 D-153) | — |
+| 0.8 | 20 Dec 2026 | Schema v0.2 optional home-use fields (§4.4a, ING-060 to ING-062) for the Spring 2027 student home testbed | — |

@@ -261,7 +261,7 @@ def test_version_and_timestamp_problems(
 ) -> None:
     record = src05_record("R09-20261021-01")
     key = principals.api_key("ingest")
-    newer = api.post(SESSIONS, json={**record, "schema_version": "0.2"}, headers=key)
+    newer = api.post(SESSIONS, json={**record, "schema_version": "0.3"}, headers=key)
     _problem(newer, 422, "UNSUPPORTED_SCHEMA_VERSION")
     iso = api.post(SESSIONS, json={**record, "timestamp_utc": "2026-10-01T19:45:11Z"}, headers=key)
     problem = _problem(iso, 422, "VALIDATION_ERROR")

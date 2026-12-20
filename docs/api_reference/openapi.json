@@ -2254,13 +2254,14 @@
           "set_aside",
           "quarantined",
           "duplicate",
-          "pending"
+          "pending",
+          "not_scored"
         ],
         "type": "string"
       },
       "IngestRecord": {
         "additionalProperties": false,
-        "description": "Schema v0.1; property order equals the SRC-05 CSV header. Feature names are placeholders\n(OQ-03) mapped by configuration.",
+        "description": "Schema v0.1 or v0.2; property order equals the SRC-05 CSV header, then the five optional\nv0.2 fields (TRD 10 \u00a74.4a). Feature names are placeholders (OQ-03) mapped by configuration.",
         "properties": {
           "alpha_ratio_db": {
             "type": "number"
@@ -2342,14 +2343,96 @@
             "$ref": "#/components/schemas/ResidentCode"
           },
           "schema_version": {
-            "const": "0.1",
+            "enum": [
+              "0.1",
+              "0.2"
+            ],
             "type": "string"
           },
           "session_id": {
             "$ref": "#/components/schemas/SessionId"
           },
+          "session_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "routine",
+                  "activation_test",
+                  "acoustic_test",
+                  "two_speaker",
+                  "commissioning"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "v0.2 only; missing means routine"
+          },
           "shimmer_local_pct": {
             "type": "number"
+          },
+          "snr_db": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "v0.2 only; signal-to-noise ratio"
+          },
+          "speaker_check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "match",
+                  "other",
+                  "uncertain",
+                  "not_run"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "v0.2 only; on-device speaker verification result"
+          },
+          "speaker_label": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A",
+                  "B"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "v0.2 only; who spoke in a labelled two_speaker session"
+          },
+          "speaker_score": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "v0.2 only; speaker verification confidence"
           },
           "speech_duration_s": {
             "minimum": 0,
