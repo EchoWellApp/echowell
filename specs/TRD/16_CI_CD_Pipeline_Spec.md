@@ -39,7 +39,7 @@ workflows / test automation workflows / deployment workflows" output of Phase 14
 | D-OWNER-3 | AWS target / interim stack decision |
 | TRD 13 | Testing Strategy and Acceptance Criteria (test pyramid, coverage policy) |
 | TRD 14 | Test Data and Validation (R01–R10 validation suite) |
-| TRD 15 | Deployment and DevOps (staging deploy from `main`, manual production release, smoke tests, Render auto-deploy "After CI checks pass") |
+| TRD 15 | Deployment and DevOps (staging deploy from `main`, manual production release, smoke tests, Render auto-deploy "On commit" for staging, DEP-043) |
 | D-99 | TRD 24: branching is `main` plus short-lived feature branches only; staging deploys from `main`; production only through the manual release workflow (PR #2 review) |
 | TRD 17 | Logging, Monitoring and Error Handling (uptime check) |
 | TRD 18 | GitHub Repository Standards (branch protection, Conventional Commits) |
@@ -52,7 +52,7 @@ workflows / test automation workflows / deployment workflows" output of Phase 14
 
 **Decision (TRD 24 D-99):** the repository has only `main` and short-lived feature branches; pull requests target
 `main`. **Staging** is deployed by the **platform GitHub integrations** on every merge to `main` (the Netlify staging
-site builds `main` and PR deploy previews; the Render `staging` web service and cron job build `main` with auto-deploy "After CI checks pass");
+site builds `main` and PR deploy previews; the Render `staging` web service and cron job build `main` with auto-deploy "On commit", TRD 15 DEP-043);
 `deploy-staging.yml` then verifies it, re-seeds the staging database when needed and runs the staging smoke tests.
 **Production** is deployed only by a deliberate manual release: a `workflow_dispatch` run of `deploy-production.yml` for a
 chosen `main` commit, gated by the GitHub environment `production` with a required reviewer. That run checks the commit
@@ -68,7 +68,8 @@ site with `netlify deploy --build --prod`, runs the production smoke tests (TRD 
 3. The only platform deploy tokens in GitHub are the two secrets of the `production` environment (CIC-090); they are
    released to a job only after the required reviewer approves it, and they give no access to the production database
    URL or application secrets (BR-16).
-4. Render auto-deploy "After CI checks pass" makes a staging deploy conditional on green checks; the release workflow refuses a commit whose
+4. Every merge to `main` has passed its pull request's required checks, and Render deploys it to staging "On commit" (TRD 15 DEP-043);
+   `deploy-staging.yml` then verifies the deployed commit and runs the smoke tests. The release workflow refuses a commit whose
    required checks or staging deploy did not succeed (CIC-053).
 5. Platform-native rollback (Netlify "Publish deploy" / Render "Rollback") stays available (TRD 15 §4.12).
 6. Migrations run as the Render pre-deploy command (`alembic upgrade head`, TRD 15 DEP-040), also for deploys
@@ -90,7 +91,7 @@ sequenceDiagram
   Dev->>GH: merge to main
   GH->>CI: push main
   GH->>NF: staging site build + publish
-  CI-->>RW: checks green (After CI checks pass)
+  GH->>RW: push main (staging auto-deploy "On commit", TRD 15 DEP-043)
   RW->>RW: staging: build image, pre-deploy alembic upgrade head, start uvicorn, health check
   GH->>DS: push main
   DS->>DS: wait for sha, re-seed if needed, staging smoke tests
@@ -573,7 +574,7 @@ Trigger: `schedule` `*/30 * * * *`; `workflow_dispatch`. One job: `curl --fail -
 - ASM-08 Small team and dataset: one validation dataset (SRC-05) and one PostgreSQL service fit the budget.
 - The repository is public, so GitHub-hosted runner minutes are free (TRD 22); if the repository becomes private the
   2,000 free minutes per month of GitHub Free organizations apply and CIC-031's nightly E2E should become weekly.
-- Render auto-deploy "After CI checks pass", the Render API (deploy of a given `commitId`), the Netlify GitHub integration and the Netlify CLI remain available on the plans in TRD 22.
+- Render auto-deploy "On commit", the Render API (deploy of a given `commitId`), the Netlify GitHub integration and the Netlify CLI remain available on the plans in TRD 22.
 
 ## 6. Dependencies
 
@@ -583,7 +584,7 @@ Trigger: `schedule` `*/30 * * * *`; `workflow_dispatch`. One job: `curl --fail -
 - `backend.cli export-openapi` and `seed` commands (TRD 15 §4.8); `docs/api_reference/openapi.json` (TRD 19).
 - pytest plugin option `--validation-report` implemented in `tests/validation/conftest.py` (TRD 14); it also writes `validation_results.json` next to the Markdown report.
 - `tests/performance/make_load_dataset.py` and `tests/performance/` suite (TRD 13/TRD 14).
-- Render auto-deploy "After CI checks pass" on the staging services and the Netlify staging-site integration configured; production services (auto-deploy off) and site set to deploy only through `deploy-production.yml` (TRD 15 §4.5, §4.6).
+- Render auto-deploy "On commit" on the staging services and the Netlify staging-site integration configured; production services (auto-deploy off) and site set to deploy only through `deploy-production.yml` (TRD 15 §4.5, §4.6).
 
 ## 7. Acceptance Criteria
 

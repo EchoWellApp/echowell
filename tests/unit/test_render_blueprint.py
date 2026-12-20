@@ -27,7 +27,8 @@ ENVS = ("staging", "production")
 WEB = {"staging": "echowell-api", "production": "echowell-backend-production"}
 CRON = {"staging": "echowell-nightly-staging", "production": "echowell-nightly-production"}
 GROUP = {"staging": "echowell-staging-shared", "production": "echowell-production-shared"}
-TRIGGER = {"staging": "checksPass", "production": "off"}
+# DEP-043: staging deploys "On commit" (since 20 Dec 2026); production via deploy-production.yml.
+TRIGGER = {"staging": "commit", "production": "off"}
 SECRETS = {
     "DATABASE_URL",
     "DATABASE_MIGRATION_URL",
