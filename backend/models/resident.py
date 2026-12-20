@@ -57,6 +57,10 @@ class Resident(Base):
             "admitted_on IS NULL OR admitted_on <= enrolled_on",
             name="residents_admitted_ck",
         ),
+        CheckConstraint(
+            "data_purged_at IS NULL OR status = 'withdrawn'",
+            name="residents_data_purged_ck",
+        ),
         Index("residents_facility_idx", "facility_id"),
         Index("residents_status_cohort_idx", "status", "cohort"),
     )
@@ -78,6 +82,8 @@ class Resident(Base):
     status: Mapped[ResidentStatus] = mapped_column(
         RESIDENT_STATUS, server_default=text("'active'"), nullable=False
     )
+    # IRB v0.2 D7: set by `purge-resident`; the row stays as "withdrawn from study" (migration 0006)
+    data_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )

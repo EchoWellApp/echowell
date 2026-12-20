@@ -25,8 +25,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, delete, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -43,25 +43,11 @@ from backend.core.security import (
 )
 from backend.models import (
     ActorType,
-    Alert,
-    AlertReview,
-    Base,
-    Baseline,
-    CusumState,
-    DataAlert,
-    DayLedgerEntry,
-    DeviceAssignment,
-    Epoch,
     IngestSource,
     PipelineRunStatus,
     PipelineTrigger,
-    ProcessedSession,
-    RawSession,
-    Resident,
     ResidentCohort,
     ResidentStatus,
-    Score,
-    StaffNote,
     UserRole,
 )
 from backend.repositories.api_key_repository import ApiKeyRepository
@@ -71,7 +57,7 @@ from backend.repositories.facility_repository import FacilityRepository
 from backend.repositories.pipeline_run_repository import PipelineRunRepository
 from backend.repositories.resident_repository import ResidentRepository
 from backend.repositories.user_repository import UserRepository
-from backend.services import config_service, data_alert_service, validation
+from backend.services import config_service, data_alert_service, participant_purge, validation
 from backend.services.audit_service import AuditAction, record_cli
 from backend.services.ingestion import Caller, IngestService, name_map, parse_csv_batch
 from backend.services.pipeline_runner import Actor, PipelineRunner, RunHandle, Scope
@@ -386,46 +372,48 @@ def _parse_date(value: str) -> date:
 
 
 def purge_resident(settings: Settings, args: argparse.Namespace) -> int:
-    """`purge-resident <code> --confirm <code>`: IRB-directed deletion (DB-064, PGS-019)."""
+    """`purge-resident <code> --confirm <code> [--withdrawn-on <date>]`: IRB-directed deletion of
+    a participant's data (DB-064, PGS-019; IRB v0.2 D7). The resident row stays, withdrawn and
+    stamped `data_purged_at`; with `--withdrawn-on` an active resident is withdrawn first, in the
+    same transaction."""
     if args.confirm != args.resident_code:
         raise RefusalError("--confirm must repeat the resident code")
+    withdraw_on = _parse_date(args.withdrawn_on) if args.withdrawn_on else None
+    now = datetime.now(UTC)
+    today = now.astimezone(ZoneInfo(settings.facility_tz)).date()
     with migrator_session(settings) as session:
-        resident = ResidentRepository(session).get_by_code(args.resident_code)
+        residents = ResidentRepository(session)
+        resident = residents.get_by_code(args.resident_code)
         if resident is None:
             raise RefusalError(f"unknown resident {args.resident_code}")
-        if resident.status != ResidentStatus.WITHDRAWN:
-            raise RefusalError(f"resident {args.resident_code} is not withdrawn")
-        session.execute(text("SET LOCAL echowell.allow_purge = 'on'"))
-        rid = resident.id
-        alert_ids = select(Alert.id).where(Alert.resident_id == rid).scalar_subquery()
-        steps: list[tuple[str, type[Base], ColumnElement[bool]]] = [
-            ("scores", Score, Score.resident_id == rid),
-            ("cusum_state", CusumState, CusumState.resident_id == rid),
-            ("data_alerts", DataAlert, DataAlert.resident_id == rid),
-            ("alert_reviews", AlertReview, AlertReview.alert_id.in_(alert_ids)),
-            ("staff_notes", StaffNote, StaffNote.resident_id == rid),
-            ("alerts", Alert, Alert.resident_id == rid),
-            ("baselines", Baseline, Baseline.resident_id == rid),
-            ("day_ledger", DayLedgerEntry, DayLedgerEntry.resident_id == rid),
-            ("processed_sessions", ProcessedSession, ProcessedSession.resident_id == rid),
-            ("epochs", Epoch, Epoch.resident_id == rid),
-            ("raw_sessions", RawSession, RawSession.resident_id == rid),
-            ("device_assignments", DeviceAssignment, DeviceAssignment.resident_id == rid),
-            ("residents", Resident, Resident.id == rid),
-        ]
-        row_counts: dict[str, int] = {}
-        for name, model, condition in steps:
-            result = session.execute(delete(model).where(condition))
-            row_counts[name] = int(result.rowcount or 0)
+        if resident.status == ResidentStatus.ACTIVE and withdraw_on is not None:
+            if withdraw_on < resident.enrolled_on:
+                raise RefusalError("the withdrawal date is before the enrolment date")
+            residents.set_withdrawn(resident, withdraw_on)
+            record_cli(
+                session,
+                action=AuditAction.RESIDENT_WITHDRAWN,
+                entity_type="resident",
+                entity_id=str(resident.id),
+                details={
+                    "resident_code": resident.resident_code,
+                    "withdrawn_on": withdraw_on.isoformat(),
+                },
+            )
+        try:
+            participant_purge.check_allowed(resident, today)
+        except participant_purge.PurgeRefusedError as exc:
+            raise RefusalError(str(exc)) from None
+        row_counts = participant_purge.purge_data(session, resident, now)
         record_cli(
             session,
             action=AuditAction.RESIDENT_PURGED,
             entity_type="resident",
-            entity_id=str(rid),
+            entity_id=str(resident.id),
             details={"resident_code": args.resident_code, "row_counts": row_counts},
         )
         session.commit()
-    _say(f"Purged resident {args.resident_code}: {row_counts}.")
+    _say(f"Deleted the data of {args.resident_code} (kept as withdrawn from study): {row_counts}.")
     return 0
 
 
@@ -704,9 +692,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("resident_code")
     p.add_argument("--on", required=True, help="withdrawal date YYYY-MM-DD")
 
-    p = sub.add_parser("purge-resident", help="IRB-directed deletion of a withdrawn resident")
+    p = sub.add_parser("purge-resident", help="IRB-directed deletion of a participant data")
     p.add_argument("resident_code")
     p.add_argument("--confirm", required=True, help="repeat the resident code")
+    p.add_argument(
+        "--withdrawn-on", help="withdraw an active resident on this date first (YYYY-MM-DD)"
+    )
 
     p = sub.add_parser("seed", help="seed the test_v0_1 roster, users and API key")
     p.add_argument("profile", choices=["test_v0_1"])
