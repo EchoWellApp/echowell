@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
 from backend.api.permissions import PERMISSIONS, Access
@@ -79,12 +79,13 @@ def _expected(access: Access, credential: str) -> int | None:
 def _routes(api: TestClient) -> list[tuple[str, str, str]]:
     """(matrix key, method, concrete path) of every mounted route of the matrix."""
     found = []
-    for route in api.app.routes:  # type: ignore[attr-defined]
-        if not isinstance(route, APIRoute) or "/_test/" in route.path:
+    # Effective routes of the included routers (newer FastAPI keeps each as one app.routes entry).
+    for route in iter_route_contexts(api.app.routes):  # type: ignore[attr-defined]
+        if not isinstance(route.original_route, APIRoute) or "/_test/" in route.path:
             continue
         path = route.path.removeprefix("/api/v1")
         concrete = route.path.replace("{id}", str(uuid.uuid4())).replace("{resident_code}", "R01")
-        for method in sorted(route.methods):
+        for method in sorted(route.methods or ()):
             key = f"{method} {path}"
             assert key in PERMISSIONS, f"{key} is not in the TRD 12 §4.6 matrix"
             found.append((key, method, concrete))

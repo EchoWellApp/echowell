@@ -18,14 +18,14 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import Request
-from fastapi.routing import iter_route_contexts
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import _should_exempt, async_check_limits
-from starlette.routing import BaseRoute, Match
+from starlette.routing import BaseRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from backend.core.config import Settings
+from backend.core.routes import matching_route
 
 DEFAULT_LIMIT = "300/minute"
 
@@ -104,18 +104,13 @@ def find_route_handler(routes: list[BaseRoute], scope: Scope) -> Callable[..., A
     """The endpoint of the route that fully matches `scope`, else None (as slowapi's
     `_find_route_handler`, which it replaces).
 
-    In newer FastAPI an included router is one `app.routes` entry without an `endpoint`, so
-    slowapi's helper finds no handler for any API route and `_should_exempt` then exempts it: the
-    default limit would silently stop applying. `iter_route_contexts` yields the effective routes
-    of every included router (the /api/v1 prefix applied), as FastAPI's OpenAPI generator uses.
+    slowapi's helper only sees top-level routes; in newer FastAPI an included router is one
+    `app.routes` entry without an `endpoint`, so it found no handler for any API route and
+    `_should_exempt` then exempted it: the default limit would silently stop applying.
     """
-    handler: Callable[..., Any] | None = None
-    for route in iter_route_contexts(routes):
-        match, _ = route.matches(scope)
-        endpoint = getattr(route, "endpoint", None)
-        if match == Match.FULL and endpoint is not None:
-            handler = endpoint
-    return handler
+    route = matching_route(routes, scope)
+    endpoint: Callable[..., Any] | None = getattr(route, "endpoint", None)
+    return endpoint
 
 
 class RateLimitMiddleware:

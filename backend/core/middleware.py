@@ -32,6 +32,7 @@ from backend.core.logging import (
     get_context,
     start_context,
 )
+from backend.core.routes import matching_route
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -120,7 +121,10 @@ class RequestContextMiddleware:
             self._log(scope, state["status"], started)
 
     def _log(self, scope: Scope, status: int, started: float) -> None:
-        route = scope.get("route")
+        # The full route template (`/api/v1/residents/{resident_code}`), not scope["route"].path,
+        # which newer FastAPI sets without the include prefix (backend.core.routes).
+        app = scope.get("app")
+        route = matching_route(app.routes, scope) if app is not None else None
         template = getattr(route, "path", None) or scope.get("path", "")
         if status >= 500:
             level = logging.ERROR
