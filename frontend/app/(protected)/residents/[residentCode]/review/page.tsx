@@ -17,6 +17,7 @@ import type { ChangeAlarm, ResidentDetail } from "@/lib/types";
 import { REVIEW_PANEL_NAME, REVIEWS_PANEL_NAME, REVIEW_SECTION } from "@/lib/wording";
 import * as api from "@/services/api";
 import { ApiError } from "@/services/api";
+import type { JSX } from "react";
 import { codeParam, isValidResidentCode } from "../section";
 
 /** The resident's non-closed alert of the current epoch (FE-209). */
