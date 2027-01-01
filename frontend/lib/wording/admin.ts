@@ -298,6 +298,7 @@ const detailText = (value: unknown): string => {
   if (Array.isArray(value)) return value.map(detailText).join(", ");
   if (value !== null && typeof value === "object")
     return Object.entries(value)
+      .filter(([, v]) => v !== null)
       .map(([k, v]) => `${k.replaceAll("_", " ")} ${detailText(v)}`)
       .join(", ");
   return String(value).replaceAll("_", " ");
