@@ -8,15 +8,24 @@ import { test, expect } from "./fixtures";
 import { readSession } from "./auth-store";
 import { API, authHeader, banner, chartNav, norm, pillTexts, residentRows } from "./helpers";
 
-const WHEN = /[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M CT/.source;
+const TZ = process.env.FACILITY_TZ ?? "America/Chicago";
+// The test data ends on Oct 30, 2026. The app adds the year to a time in any other year (D-119).
+const DATA_YEAR = "2026";
+const yearOf = (ms: number) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric" }).format(new Date(ms));
+/** The pattern of a time written today: with the year exactly when it is not the data's year. */
+const when = (ms: number) =>
+  `[A-Z][a-z]{2} \\d{1,2}, ${yearOf(ms) === DATA_YEAR ? "" : `${yearOf(ms)}, `}\\d{1,2}:\\d{2} [AP]M CT`;
+const DAY_MS = 24 * 3600_000;
 const CLINICIAN = "Clinician";
 
-/** "<Mon D, h:mm AM/PM CT>" in the facility time zone (TRD 24 D-119). */
+/** "<Mon D[, YYYY], h:mm AM/PM CT>" in the facility time zone (TRD 24 D-119). */
 function facilityTime(ms: number): string {
   const s = new Intl.DateTimeFormat("en-US", {
-    timeZone: process.env.FACILITY_TZ ?? "America/Chicago",
+    timeZone: TZ,
     month: "short",
     day: "numeric",
+    ...(yearOf(ms) === DATA_YEAR ? {} : { year: "numeric" }),
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(ms));
@@ -77,7 +86,7 @@ test.describe("@mutating D-73 group", () => {
     const reviews = panel.getByRole("listitem");
     await expect(reviews).toHaveCount(1);
     await expect(reviews.first()).toHaveText(
-      new RegExp(`^${WHEN} · ${CLINICIAN} · Checked on resident, no concern`),
+      new RegExp(`^${when(Date.now())} · ${CLINICIAN} · Checked on resident, no concern`),
     );
     await expect(panel.getByText("Not reviewed yet.", { exact: true })).toHaveCount(0);
 
@@ -108,7 +117,9 @@ test.describe("@mutating D-73 group", () => {
     await expect(announced).toBeVisible();
     const after = Date.now();
     const text = norm(await announced.innerText());
-    const m = new RegExp(`^Reminder set for (${WHEN})\\. The alarm stays on\\.$`).exec(text);
+    const m = new RegExp(
+      `^Reminder set for (${when(before + DAY_MS)})\\. The alarm stays on\\.$`,
+    ).exec(text);
     expect(m, text).not.toBeNull();
     const candidates = new Set(
       [before, after].flatMap((t) =>
@@ -153,7 +164,9 @@ test.describe("@mutating D-73 group", () => {
     await expect(notes.getByRole("heading", { level: 3, name: "Previous notes" })).toBeVisible();
     const noteItem = notes.getByRole("listitem").first();
     await expect(noteItem).toContainText("Resident has a cold; nurse notified.");
-    await expect(noteItem).toContainText(new RegExp(`${WHEN} · Observation · ${CLINICIAN}`));
+    await expect(noteItem).toContainText(
+      new RegExp(`${when(Date.now())} · Observation · ${CLINICIAN}`),
+    );
 
     const panel = page.getByRole("region", { name: "Review alert: changed since Oct 24" });
     await panel.getByRole("checkbox", { name: "Cold, cough or sore throat" }).check();
@@ -164,7 +177,7 @@ test.describe("@mutating D-73 group", () => {
     );
     const review = panel.getByRole("listitem").first();
     await expect(review).toContainText(
-      new RegExp(`${WHEN} · ${CLINICIAN} · Explained by a known cause`),
+      new RegExp(`${when(Date.now())} · ${CLINICIAN} · Explained by a known cause`),
     );
     await expect(review).toContainText("Possible explanations: Cold, cough or sore throat");
     await expect(
