@@ -79,12 +79,13 @@ const localMonD = (ms: number) =>
   new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "short", day: "numeric" }).format(
     new Date(ms),
   );
-/** "<Mon D, h:mm AM/PM CT>" (TRD 24 D-119). */
-const localWhen = (ms: number) =>
+/** "<Mon D[, YYYY], h:mm AM/PM CT>": the year shows when it is not the as-of year (TRD 24 D-119). */
+const localWhen = (ms: number, asOfMs: number) =>
   `${new Intl.DateTimeFormat("en-US", {
     timeZone: TZ,
     month: "short",
     day: "numeric",
+    ...(parts(ms).year === parts(asOfMs).year ? {} : { year: "numeric" }),
     hour: "numeric",
     minute: "2-digit",
   })
@@ -167,7 +168,7 @@ test.describe("@isolated demo path", () => {
 
     const { ms } = await postR11(request, "01");
     firstPostMs = ms;
-    firstLast = localWhen(ms);
+    firstLast = localWhen(ms, ms);
 
     await page.reload();
     await expect
@@ -183,8 +184,12 @@ test.describe("@isolated demo path", () => {
     // is a day without a record ("Check-in missed."), however many days that is.
     const lines = await logLines(page);
     expect(lines[0]).toBe(`${localMonD(ms)} Check-ins started.`);
-    for (const line of lines.slice(1))
-      expect(line).toMatch(/^[A-Z][a-z]{2} \d{1,2} Check-in missed\.$/);
+    for (const line of lines.slice(1)) {
+      const missed = /^[A-Z][a-z]{2} \d{1,2}(?:, (\d{4}))? Check-in missed\.$/.exec(line);
+      expect(missed, line).not.toBeNull();
+      // Only days of an earlier year carry their year (D-119).
+      expect(missed![1], line).not.toBe(parts(ms).year);
+    }
     expect(await pillTexts(banner(page))).toEqual(["○ Learning"]);
 
     await page.goto("/residents/R11/trends");
@@ -200,7 +205,7 @@ test.describe("@isolated demo path", () => {
     if (Date.now() < nextMinute) await page.waitForTimeout(nextMinute - Date.now() + 1_000);
 
     const { ms, at } = await postR11(request, "02");
-    const expected = localWhen(ms);
+    const expected = localWhen(ms, ms);
     expect(expected).not.toBe(firstLast);
     let shownAt = 0;
     while (Date.now() - at < 5_000) {
@@ -269,7 +274,7 @@ test.describe("@isolated demo path", () => {
     const text = norm(await announced.innerText());
     const when = /^Reminder set for (.+)\. The alarm stays on\.$/.exec(text)?.[1];
     const candidates = [-60_000, 0, 60_000, 120_000].map((d) =>
-      localWhen(clickAt + 86_400_000 + d),
+      localWhen(clickAt + 86_400_000 + d, Date.parse(AS_OF)),
     );
     expect(candidates).toContain(when);
     await expect(panel.getByText(`Reminder set for ${when}.`, { exact: true })).toBeVisible();

@@ -83,6 +83,7 @@ describe("/admin", () => {
       "Users",
       "Pipeline runs",
       "Upload data",
+      "Activity record",
     ]);
     expect(tab("Users")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel", { name: "Users" })).toBeVisible();
@@ -118,11 +119,11 @@ describe("/admin", () => {
     expect(tab("Pipeline runs")).toHaveFocus();
     expect(nav.router.replace).toHaveBeenLastCalledWith("/admin?tab=runs", { scroll: false });
     await userEvent.keyboard("{End}");
-    expect(tab("Upload data")).toHaveFocus();
+    expect(tab("Activity record")).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     expect(tab("Users")).toHaveFocus();
     await userEvent.keyboard("{ArrowLeft}");
-    expect(tab("Upload data")).toHaveAttribute("aria-selected", "true");
+    expect(tab("Activity record")).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Home}");
     expect(tab("Users")).toHaveAttribute("aria-selected", "true");
     expect(tab("Pipeline runs")).toHaveAttribute("tabindex", "-1");

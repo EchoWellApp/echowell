@@ -1,8 +1,9 @@
-"""Audit log inserts (TRD 23 §4.2.23; TRD 06 DB-011; TRD 12 SEC-100..SEC-109; FEAT-012).
+"""Audit log inserts and the paged read of SEC-105 (TRD 23 §4.2.23; TRD 06 DB-011; TRD 12
+SEC-100..SEC-109; FEAT-012).
 
 Insert-only and transaction-neutral: `insert` never commits, so an audited change and its audit row
 commit or roll back together (DB-011). The table is append-only (trigger and grants, PGS-018).
-Only `backend/services/audit_service.py` calls this module (FEAT-015-AC-07).
+Only `audit_service` (writes) and `activity_service` (reads) call this module (FEAT-015-AC-07).
 """
 
 from __future__ import annotations
@@ -10,10 +11,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, insert, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, Text, and_, cast, func, insert, or_, select
+from sqlalchemy.orm import Session, aliased
 
-from backend.models import ActorType, AuditLog
+from backend.models import ActorType, ApiKey, AuditLog, User
 
 
 class AuditRepository:
@@ -60,3 +61,45 @@ class AuditRepository:
             )
         ).one()
         return int(count), latest
+
+    def list_page(
+        self, *, actions: list[str] | None, people_or: str | None, limit: int, offset: int
+    ) -> tuple[list[tuple[AuditLog, str | None, str | None, str | None]], int]:
+        """Entries newest first with the acting user's e-mail, the API key's name and the e-mail of
+        the user the entry is about. `people_or` keeps users' entries plus that one action."""
+        actor, subject = aliased(User), aliased(User)
+        where: list[ColumnElement[bool]] = []
+        if actions is not None:
+            where.append(AuditLog.action.in_(actions))
+        if people_or is not None:
+            where.append(or_(AuditLog.actor_type == ActorType.USER, AuditLog.action == people_or))
+        total = self.session.scalar(select(func.count()).select_from(AuditLog).where(*where)) or 0
+        rows = self.session.execute(
+            select(AuditLog, actor.email, ApiKey.name, subject.email)
+            .outerjoin(
+                actor,
+                and_(
+                    AuditLog.actor_type == ActorType.USER,
+                    cast(actor.id, Text) == AuditLog.actor_id,
+                ),
+            )
+            .outerjoin(
+                ApiKey,
+                and_(
+                    AuditLog.actor_type == ActorType.API_KEY,
+                    cast(ApiKey.id, Text) == AuditLog.actor_id,
+                ),
+            )
+            .outerjoin(
+                subject,
+                and_(
+                    AuditLog.entity_type == "user",
+                    cast(subject.id, Text) == AuditLog.entity_id,
+                ),
+            )
+            .where(*where)
+            .order_by(AuditLog.occurred_at.desc(), AuditLog.id.desc())
+            .limit(limit)
+            .offset(offset)
+        ).all()
+        return [(r[0], r[1], r[2], r[3]) for r in rows], total

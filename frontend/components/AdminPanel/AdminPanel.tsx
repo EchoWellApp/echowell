@@ -1,5 +1,5 @@
 "use client";
-// Admin tabs Users / Pipeline runs / Upload data, run banners and API status line
+// Admin tabs Users / Pipeline runs / Upload data / Activity record, run banners and API status line
 // (TRD 11 UX-210..UX-219, TRD 04 §4.8, FE-034, FEAT-074).
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,13 +21,14 @@ import {
 import * as api from "@/services/api";
 import { ApiError } from "@/services/api";
 import styles from "./AdminPanel.module.css";
+import { ActivityTab } from "./ActivityTab";
 import { newestFirst, nightlyMissingDate } from "./runHelpers";
 import { RunsTab } from "./RunsTab";
 import { UploadTab } from "./UploadTab";
 import { UsersTab } from "./UsersTab";
 
 export type AdminTab = keyof typeof ADMIN_TABS;
-export const ADMIN_TAB_ORDER: AdminTab[] = ["users", "runs", "upload"];
+export const ADMIN_TAB_ORDER: AdminTab[] = ["users", "runs", "upload", "activity"];
 
 export const tabFrom = (value: string | null): AdminTab =>
   ADMIN_TAB_ORDER.includes(value as AdminTab) ? (value as AdminTab) : "users";
@@ -96,6 +97,7 @@ export function AdminPanel() {
     users: null,
     runs: null,
     upload: null,
+    activity: null,
   });
   const runs = useQuery({
     queryKey: queryKeys.adminRuns(),
@@ -167,6 +169,7 @@ export function AdminPanel() {
           {tab === "users" && <UsersTab />}
           {tab === "runs" && <RunsTab runs={runs} />}
           {tab === "upload" && <UploadTab />}
+          {tab === "activity" && <ActivityTab />}
         </div>
       </div>
       <HealthLine />
