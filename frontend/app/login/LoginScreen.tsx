@@ -15,7 +15,8 @@ function LoginContent() {
   const router = useRouter();
   const { status } = useAuth();
   const next = params.get("next");
-  const reason = params.get("reason") === "expired" ? "expired" : null;
+  const given = params.get("reason");
+  const reason = given === "expired" || given === "idle" ? given : null;
   useEffect(() => {
     if (status === "signed-in") router.replace(safeNext(next));
   }, [status, next, router]);

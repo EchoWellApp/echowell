@@ -16,6 +16,7 @@ import { startAuthentication } from "@simplewebauthn/browser";
 import * as api from "@/services/api";
 import { clearToken, getExp, getToken, restoreToken, setToken } from "./auth";
 import type { Role, Token } from "./types";
+import { useIdleTimer } from "./useIdleTimer";
 
 export interface AuthUser {
   id: string;
@@ -27,7 +28,7 @@ export interface AuthUser {
 export interface AuthState {
   status: "loading" | "signed-in" | "signed-out";
   user: AuthUser | null;
-  /** True after "Sign out", which navigates to /login itself (FE-058; no `next` redirect). */
+  /** True after "Sign out" or an idle sign out, which navigate to /login themselves (FE-058). */
   signedOutByUser?: boolean;
   /** Resolves `{ mfaRequired: true }` when the passkey step comes next (TRD 12 §4.3a). */
   signIn(email: string, password: string): Promise<{ mfaRequired: boolean }>;
@@ -155,6 +156,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     reset();
     router.replace("/login");
   }, [reset, router]);
+
+  // Nobody has used the page for a while: sign out so the next person cannot read it (SEC-039).
+  const signOutIdle = useCallback(() => {
+    void api.logout(); // sends the token before reset() clears it
+    setSignedOutByUser(true); // this navigates itself, so the guard must not replace the reason
+    reset();
+    router.replace(`/login?reason=idle&next=${encodeURIComponent(currentPath())}`);
+  }, [reset, router]);
+  useIdleTimer(status === "signed-in", signOutIdle);
 
   const value = useMemo(
     () => ({
