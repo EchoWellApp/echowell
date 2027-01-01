@@ -3,6 +3,7 @@
 import { startRegistration } from "@simplewebauthn/browser";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { useAuth } from "@/lib/AuthProvider";
 import { formatDateTimeShort } from "@/lib/format";
 import { queryKeys } from "@/lib/queryKeys";
 import { PASSKEY } from "@/lib/wording";
@@ -11,6 +12,7 @@ import * as api from "@/services/api";
 export function PasskeySection() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const queryClient = useQueryClient();
+  const { acceptSession } = useAuth();
   const passkeys = useQuery({ queryKey: queryKeys.passkeys(), queryFn: api.getPasskeys });
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,6 +30,8 @@ export function PasskeySection() {
         optionsJSON: options as unknown as Parameters<typeof startRegistration>[0]["optionsJSON"],
       });
       const added = await api.addPasskey(credential, challenge_token, label.trim());
+      // Before any other request: the password-only token is refused once protection is on.
+      if (added.session) acceptSession(added.session);
       if (added.recovery_codes) setCodes(added.recovery_codes);
       setLabel("");
       await queryClient.invalidateQueries({ queryKey: queryKeys.passkeys() });

@@ -2951,11 +2951,23 @@
               }
             ],
             "description": "shown once, only when the first passkey turns sign-in protection on"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Token"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sent with the recovery codes: replaces the password-only token, which stops working as soon as sign-in protection is on (TRD 12 \u00a74.3a)"
           }
         },
         "required": [
           "passkey",
-          "recovery_codes"
+          "recovery_codes",
+          "session"
         ],
         "type": "object"
       },

@@ -1252,6 +1252,8 @@ export interface components {
             passkey: components["schemas"]["Passkey"];
             /** @description shown once, only when the first passkey turns sign-in protection on */
             recovery_codes: string[] | null;
+            /** @description sent with the recovery codes: replaces the password-only token, which stops working as soon as sign-in protection is on (TRD 12 §4.3a) */
+            session: components["schemas"]["Token"] | null;
         };
         PasskeyAssertion: {
             challenge_token: string;

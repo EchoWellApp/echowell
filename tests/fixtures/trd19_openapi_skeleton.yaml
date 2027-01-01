@@ -752,10 +752,11 @@ components:
         last_used_at: {type: [string, "null"], format: date-time}
     PasskeyAdded:
       type: object
-      required: [passkey, recovery_codes]
+      required: [passkey, recovery_codes, session]
       properties:
         passkey: {$ref: "#/components/schemas/Passkey"}
         recovery_codes: {type: [array, "null"], items: {type: string}}
+        session: {anyOf: [{$ref: "#/components/schemas/Token"}, {type: "null"}]}
     ParticipantDeleteRequest:
       type: object
       additionalProperties: false

@@ -81,6 +81,10 @@ class PasskeyAdded(ResponseModel):
     recovery_codes: list[str] | None = Field(
         description="shown once, only when the first passkey turns sign-in protection on"
     )
+    session: Token | None = Field(
+        description="sent with the recovery codes: replaces the password-only token, which stops "
+        "working as soon as sign-in protection is on (TRD 12 §4.3a)"
+    )
 
 
 class UserCreate(RequestModel):
