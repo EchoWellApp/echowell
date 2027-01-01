@@ -93,6 +93,24 @@ def test_adding_the_first_passkey_turns_on_the_second_factor(
     assert listed[0]["last_used_at"] is not None
 
 
+def test_the_first_passkey_returns_a_token_that_keeps_the_user_signed_in(
+    api: TestClient, principals: Principals
+) -> None:
+    password_only = principals.token("admin")
+    device = SoftAuthenticator("localhost", ORIGIN)
+    session = _add_passkey(api, password_only, device)["session"]
+    assert session["mfa_required"] is False
+    refused = api.get("/api/v1/auth/passkeys", headers=_auth(password_only))
+    assert refused.status_code == 401  # why the replacement is needed
+    listed = api.get("/api/v1/auth/passkeys", headers=_auth(session["access_token"]))
+    assert [p["label"] for p in listed.json()] == ["Laptop"]
+    second = _add_passkey(
+        api, session["access_token"], SoftAuthenticator("localhost", ORIGIN), "Phone"
+    )
+    assert second["recovery_codes"] is None
+    assert second["session"] is None
+
+
 def test_login_says_when_the_passkey_step_is_next(api: TestClient, principals: Principals) -> None:
     user = principals.add_user("clinician", email="mfa-clinician@example.test")
     login = {"email": user.email, "password": PASSWORD}

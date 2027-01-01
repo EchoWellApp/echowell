@@ -34,6 +34,8 @@ export interface AuthState {
   /** The passkey step: the device asks for its own PIN, fingerprint or face. */
   verifyPasskey(): Promise<void>;
   verifyRecoveryCode(code: string): Promise<void>;
+  /** Continue with a new token, such as the one that comes with the first passkey. */
+  acceptSession(token: Token): void;
   signOut(): Promise<void>;
 }
 
@@ -164,9 +166,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       verifyPasskey,
       verifyRecoveryCode,
+      acceptSession: accept,
       signOut,
     }),
-    [status, user, signedOutByUser, signIn, verifyPasskey, verifyRecoveryCode, signOut],
+    [status, user, signedOutByUser, signIn, verifyPasskey, verifyRecoveryCode, accept, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

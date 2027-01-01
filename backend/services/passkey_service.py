@@ -166,8 +166,12 @@ def _json(text: str) -> dict[str, Any]:
 def register(
     session: Session, settings: Settings, user: User, credential: dict[str, Any],
     challenge_token: str, label: str, ip: str | None, now: datetime | None = None,
-) -> tuple[UserPasskey, list[str] | None]:  # fmt: skip
-    """Store a new passkey; the first one also turns on MFA and returns new recovery codes."""
+) -> tuple[UserPasskey, list[str] | None, Token | None]:  # fmt: skip
+    """Store a new passkey; the first one also turns on MFA and returns new recovery codes.
+
+    The first one returns a new token too. The caller's password-only token is refused from then
+    on, and without a replacement the user is signed out before reading the codes. Registration
+    required user verification, so the user has just completed the second factor."""
     rp = relying_party(settings)
     challenge = _challenge(settings, user, "register", challenge_token)
     try:
@@ -188,7 +192,8 @@ def register(
         codes = _new_recovery_codes(session, user)
     session.flush()
     _audit(session, user, AuditAction.AUTH_PASSKEY_ADDED, {"label": label}, ip)
-    return passkey, codes
+    token = _token(settings, user, now or datetime.now(UTC)) if codes else None
+    return passkey, codes, token
 
 
 def remove(session: Session, user: User, passkey_id: uuid.UUID, ip: str | None) -> None:

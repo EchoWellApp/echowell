@@ -132,11 +132,11 @@ def add_passkey(
     session: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> PasskeyAdded:
-    passkey, codes = passkey_service.register(
+    passkey, codes, token = passkey_service.register(
         session, settings, principal.require_user(), dict(body.credential), body.challenge_token,
         body.label, client_ip(request),
     )  # fmt: skip
-    return PasskeyAdded(passkey=_passkey_dto(passkey), recovery_codes=codes)
+    return PasskeyAdded(passkey=_passkey_dto(passkey), recovery_codes=codes, session=token)
 
 
 @router.delete(

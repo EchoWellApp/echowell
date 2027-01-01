@@ -110,7 +110,7 @@ A dashboard user may add one or more passkeys (WebAuthn credentials). The device
 
 | ID | Requirement | Priority | Trace | Verification |
 |---|---|---|---|---|
-| SEC-200 | The first passkey a user adds sets `users.mfa_enabled` and returns 10 one-time recovery codes, shown once and stored only as SHA-256 hashes; removing the last passkey clears `mfa_enabled` and deletes the codes. | Must | D-195 | Test |
+| SEC-200 | The first passkey a user adds sets `users.mfa_enabled` and returns 10 one-time recovery codes, shown once and stored only as SHA-256 hashes; the same response carries a new token with `mfa: true`, because the password-only token is refused from then on; removing the last passkey clears `mfa_enabled` and deletes the codes. | Must | D-195 | Test |
 | SEC-201 | `POST /auth/login` returns `mfa_required: true` for a user with `mfa_enabled`; that token carries `mfa: false` and reaches only `GET /auth/me`, `POST /auth/logout`, `POST /auth/passkeys/authentication-options`, `POST /auth/passkeys/verify` and `POST /auth/recovery-codes/verify`; every other endpoint answers 401 `MFA_REQUIRED`. | Must | D-195 | Test |
 | SEC-202 | `POST /auth/passkeys/verify` and `POST /auth/recovery-codes/verify` issue a new token with `mfa: true`; a wrong origin, challenge, unknown passkey, missing user verification or used code answers 401 `PASSKEY_INVALID` and writes `auth.mfa.failed`; both endpoints share the `RATE_LIMIT_LOGIN` limit. | Must | D-195 | Test |
 | SEC-203 | The admin deletion endpoints of D-195 (`POST /residents/{resident_code}/delete-data`, `GET /non-user-checkins`, `POST /non-user-checkins/delete`) shall require the admin role and a token with `mfa: true` (401 `MFA_REQUIRED` otherwise). They delete only through the SECURITY DEFINER functions `purge_participant_data` and `delete_non_user_sessions` (migration 0008), the only grant `echowell_app` has that reaches the append-only tables; the participant code (or the word DELETE) must be typed again, and the dataset lock (2027-04-23, IRB D7) is enforced (409 `DELETION_NOT_ALLOWED`). | Must | D-195, IRB v0.2 D7 | Test |
@@ -494,4 +494,5 @@ its own. Every action matches `^[a-z_]+(\.[a-z_]+){1,2}$`, which TRD 20 enforces
 | 0.15 | 4 Nov 2026 | Backend host Railway → Render (TRD 24 D-153) | — |
 | 0.16 | 7 Nov 2026 | Checkpoint 8 review (GitHub PR #31, Q-2; TRD 24 D-161): SEC-055 generator `openssl rand -base64 48` | — |
 | 0.18 | 20 Dec 2026 | In-app deletion for admins with the passkey step (SEC-203, D-195): three endpoints, one audit action | — |
+| 0.19 | 1 Jan 2027 | SEC-200: adding the first passkey also returns a token with `mfa: true`, so the recovery codes stay on screen | — |
 | 0.17 | 20 Dec 2026 | Passkeys as the second sign-in factor (§4.3a, SEC-200 to SEC-203; D-195); seven passkey endpoints in the role matrix; four audit actions | — |
