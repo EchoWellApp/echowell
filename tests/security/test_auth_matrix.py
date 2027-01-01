@@ -79,6 +79,7 @@ MATRIX: dict[str, tuple[int, ...]] = {
     "PATCH /users/{id}": (401, 401, 200, 403, 403),
     # in-app deletion (D-195): admin with the passkey step; the delete body is deliberately wrong
     "POST /residents/{resident_code}/delete-data": (401, 401, 422, 403, 403),
+    "GET /audit-logs": (401, 401, 200, 403, 403),
     "GET /non-user-checkins": (401, 401, 200, 403, 403),
     "POST /non-user-checkins/delete": (401, 401, 200, 403, 403),
 }

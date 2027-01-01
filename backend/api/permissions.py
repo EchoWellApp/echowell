@@ -70,6 +70,7 @@ PERMISSIONS: dict[str, Access] = {
     "POST /residents/{resident_code}/delete-data": _ADMIN_PASSKEY,
     "GET /non-user-checkins": _ADMIN_PASSKEY,
     "POST /non-user-checkins/delete": _ADMIN_PASSKEY,
+    "GET /audit-logs": _ADMIN_PASSKEY,
     "POST /users": _ADMIN_ONLY,
     "PATCH /users/{id}": _ADMIN_ONLY,
     "GET /openapi.json": Access(anonymous=True),

@@ -2,6 +2,8 @@
 import { config } from "@/lib/config";
 import { clearToken, getToken } from "@/lib/auth";
 import type {
+  ActivityKind,
+  ActivityList,
   AdmissionComparison,
   AdmissionList,
   AlertList,
@@ -311,6 +313,9 @@ export function uploadIngestCsv(file: File): Promise<IngestBatchAccepted> {
 }
 export const getIngestBatch = (id: string) =>
   json<IngestBatch>(`/ingest/batches/${encodeURIComponent(id)}`);
+// A 401 here means the passkey step is missing, which must not sign the admin out (SEC-105).
+export const listActivity = (kind: ActivityKind, offset: number, limit: number) =>
+  json<ActivityList>(`/audit-logs${query({ kind, offset, limit })}`, { keepTokenOn401: true });
 export const listUsers = () => json<UserList>("/users");
 export const createUser = (input: UserCreate) =>
   json<User>("/users", { method: "POST", body: input });

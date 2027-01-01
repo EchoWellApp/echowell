@@ -23,6 +23,7 @@ export const queryKeys = {
   admissionComparison: (code: string) => ["admissions", code, "comparison"] as const,
   referenceRanges: () => ["reference-ranges"] as const,
   adminUsers: () => ["admin", "users"] as const,
+  adminActivity: (kind: string, offset: number) => ["admin", "activity", kind, offset] as const,
   adminRuns: () => ["admin", "runs"] as const,
   adminRun: (id: string) => ["admin", "run", id] as const,
   adminBatch: (id: string) => ["admin", "batch", id] as const,

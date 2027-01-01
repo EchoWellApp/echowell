@@ -192,6 +192,7 @@ Legend: Y = allowed; — = refused (401 for wrong credential type, 403 `FORBIDDE
 | POST /users | — | Y | — | — | — |
 | PATCH /users/{id} | — | Y | — | — | — |
 | POST /residents/{resident_code}/delete-data | — | Y | — | — | — |
+| GET /audit-logs | — | Y | — | — | — |
 | GET /non-user-checkins | — | Y | — | — | — |
 | POST /non-user-checkins/delete | — | Y | — | — | — |
 | GET /openapi.json | Y | Y | Y | Y | Y |
@@ -334,7 +335,7 @@ its own. Every action matches `^[a-z_]+(\.[a-z_]+){1,2}$`, which TRD 20 enforces
 | SEC-102 | `audit_logs` shall be append-only: the TRD 20 triggers `audit_logs_no_update_delete` (row level, UPDATE or DELETE) and its statement-level TRUNCATE trigger shall call `reject_mutation()` (SQLSTATE `EW001`, TRD 20 PGS-018), and `echowell_app` shall have only INSERT and SELECT on it. TRUNCATE shall be revoked from all non-owner roles. `raw_sessions` carries the same triggers (`raw_sessions_no_update_delete`); `alert_reviews` and `staff_notes` are append-only through grants only (`echowell_app`: SELECT, INSERT; TRD 20 PGS-021), without a trigger. | Must | contract §12, §21 R20, T-04, T-07 | Test |
 | SEC-103 | CLI actions (create-user, create-api-key, revoke-api-key, set-config, rebuild) shall write audit rows with `actor_type`=`system` and `details.operator` = the OS user name running the CLI. | Must | T-07 | Test |
 | SEC-104 | Audit `details` shall never contain passwords, password hashes, tokens, API keys, DATABASE_URL, request bodies of ingest calls, or feature values. | Must | BR-16, T-09 | Test |
-| SEC-105 | Admins and researchers shall be able to read audit logs only through the `echowell_readonly` database role in the MVP; there is no audit-log API endpoint. | Must | BR-16 | Inspection |
+| SEC-105 | Admins signed in with a passkey shall be able to read the audit log on the Admin page through `GET /audit-logs` (`mfa: true`, 401 `MFA_REQUIRED` otherwise), newest first and paged. The response shall leave out `ip` and `request_id`, which stay readable only through the `echowell_readonly` database role. No endpoint shall change or delete an entry. Opening a page or reading a resident's record is not an audited event (see the table above). | Must | BR-16; HIPAA § 164.308(a)(1)(ii)(D) | Test |
 | SEC-106 | Audit logs shall be retained for the life of the study database; deletion policy follows OQ-01. | Must | OQ-01 | Inspection |
 | SEC-107 | Application logs (TRD 17) shall redact the `Authorization` and `X-API-Key` headers, `password` fields and JWT values, and shall not include request bodies. | Must | T-09 | Test |
 | SEC-108 | `access.denied` audit rows shall be written for 403 responses; 401 responses are logged in application logs only. | Should | T-07 | Test |
@@ -493,5 +494,6 @@ its own. Every action matches `^[a-z_]+(\.[a-z_]+){1,2}$`, which TRD 20 enforces
 | 0.14 | 29 Oct 2026 | Checkpoint 4 review (GitHub PR #18 Q-1, Q-6; TRD 24 D-124, D-127): `ingest.batch.received` keeps `pipeline_run_id` for traceability while `ingest_batches.pipeline_run_id` (TRD 20 §4.13) holds the link the API reads; the SEC-012 bundled list keeps `password1234` as an "EchoWell addition" so the AC-SEC-05 example stays valid | — |
 | 0.15 | 4 Nov 2026 | Backend host Railway → Render (TRD 24 D-153) | — |
 | 0.16 | 7 Nov 2026 | Checkpoint 8 review (GitHub PR #31, Q-2; TRD 24 D-161): SEC-055 generator `openssl rand -base64 48` | — |
+| 0.21 | 1 Jan 2027 | SEC-105: activity record on the Admin page for admins with the passkey step (`GET /audit-logs`) | — |
 | 0.18 | 20 Dec 2026 | In-app deletion for admins with the passkey step (SEC-203, D-195): three endpoints, one audit action | — |
 | 0.17 | 20 Dec 2026 | Passkeys as the second sign-in factor (§4.3a, SEC-200 to SEC-203; D-195); seven passkey endpoints in the role matrix; four audit actions | — |

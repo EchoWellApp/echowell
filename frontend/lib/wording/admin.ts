@@ -1,5 +1,5 @@
 // Copy for New admissions (TRD 11 §4.7) and Admin (TRD 11 §4.10); TRD 04 FE-013.
-import type { ComparisonStatus, PipelineRun, Role } from "../types";
+import type { ActivityKind, ComparisonStatus, PipelineRun, Role } from "../types";
 
 // ---------- New admissions (UX-181..UX-195) ----------
 
@@ -92,7 +92,12 @@ export const admissionsRange = (low: number | null, high: number | null) =>
 // ---------- Admin (UX-210..UX-219) ----------
 
 export const ADMIN_TITLE = "Admin";
-export const ADMIN_TABS = { users: "Users", runs: "Pipeline runs", upload: "Upload data" } as const;
+export const ADMIN_TABS = {
+  users: "Users",
+  runs: "Pipeline runs",
+  upload: "Upload data",
+  activity: "Activity record",
+} as const;
 export const ADMIN_TABS_NAME = "Admin sections";
 
 export const ADMIN_ROLE_LABEL: Record<Role, string> = {
@@ -224,3 +229,85 @@ export const adminApiDegraded = (version: string | null) =>
     ? `API status: degraded (database unavailable) · version ${version}`
     : "API status: degraded (database unavailable)";
 export const ADMIN_API_UNAVAILABLE = "API status: unavailable";
+
+// Activity record (UX-231, TRD 12 SEC-105)
+export const ACTIVITY = {
+  panel: "the activity record",
+  tableName: "Activity record table",
+  intro:
+    "Sign-ins, changes, exports and deletions. Entries cannot be edited or removed. Opening or reading a page is not recorded.",
+  needsPasskey:
+    "The activity record needs a passkey sign-in. Add a passkey under Sign-in protection, then sign out and sign in again.",
+  show: "Show",
+  empty: "Nothing recorded.",
+  newer: "Newer",
+  older: "Older",
+  system: "EchoWell (automatic)",
+  columns: {
+    when: "When",
+    who: "Who",
+    what: "What happened",
+    about: "About",
+    details: "Details",
+  },
+  range: (from: number, to: number, total: number) => `${from} to ${to} of ${total}`,
+} as const;
+export const ACTIVITY_KINDS: Record<ActivityKind, string> = {
+  people: "What people did",
+  sign_in: "Sign-ins",
+  export: "Exports",
+  deletion: "Deletions",
+  refused: "Refused",
+  all: "Everything, including automatic steps",
+};
+const ACTIVITY_ACTION: Record<string, string> = {
+  "auth.login.succeeded": "Signed in with password",
+  "auth.login.failed": "Failed sign-in",
+  "auth.logout": "Signed out",
+  "auth.passkey.added": "Added a passkey",
+  "auth.passkey.removed": "Removed a passkey",
+  "auth.mfa.succeeded": "Passed the second sign-in step",
+  "auth.mfa.failed": "Failed the second sign-in step",
+  "session.non_user.deleted": "Deleted check-ins from another person",
+  "ingest.batch.received": "Received check-in data",
+  "note.created": "Wrote a note",
+  "alert.reviewed": "Reviewed an alarm",
+  "alert.snoozed": "Snoozed an alarm",
+  "alert.closed": "Alarm closed",
+  "export.csv": "Exported a file",
+  "pipeline.run.started": "Pipeline run started",
+  "pipeline.run.finished": "Pipeline run finished",
+  "pipeline.rebuild": "Scores rebuilt",
+  "config.changed": "Changed a setting",
+  "user.created": "Added a user",
+  "user.updated": "Changed a user",
+  "api_key.created": "Created an API key",
+  "api_key.revoked": "Turned off an API key",
+  "access.denied": "Access refused",
+  "data_alert.resolved": "Data alert resolved",
+  "resident.cohort_changed": "Resident group changed",
+  "resident.withdrawn": "Withdrew a resident",
+  "resident.purged": "Deleted a resident's data",
+  "roster.loaded": "Resident list loaded",
+  "seed.reset": "Test data reset",
+};
+/** An action without a label shows its own name, so no entry is ever hidden. */
+export const activityAction = (action: string) => ACTIVITY_ACTION[action] ?? action;
+
+const detailText = (value: unknown): string => {
+  if (Array.isArray(value)) return value.map(detailText).join(", ");
+  if (value !== null && typeof value === "object")
+    return Object.entries(value)
+      .map(([k, v]) => `${k.replaceAll("_", " ")} ${detailText(v)}`)
+      .join(", ");
+  return String(value).replaceAll("_", " ");
+};
+const SHOWN_ELSEWHERE = ["resident_code", "email"]; // under "About" and "Who"
+/** "row count: 3 · filters: epoch 2"; leaves out ids, empty values and what is shown elsewhere. */
+export const activityDetails = (details: Record<string, unknown>): string =>
+  Object.entries(details)
+    .filter(([k, v]) => !SHOWN_ELSEWHERE.includes(k) && !k.endsWith("_id") && v !== null)
+    .map(([k, v]) => [k.replaceAll("_", " "), detailText(v)] as const)
+    .filter(([, text]) => text !== "")
+    .map(([k, text]) => `${k}: ${text}`)
+    .join(" · ");

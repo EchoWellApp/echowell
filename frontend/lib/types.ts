@@ -1,6 +1,6 @@
 // The only API type names components use (TRD 04 §4.6.3); every type comes from the generated
 // `lib/api-types.ts` (FE-012), never written by hand.
-import type { components } from "./api-types";
+import type { components, operations } from "./api-types";
 
 type S = components["schemas"];
 
@@ -55,6 +55,10 @@ export type PipelineRunAccepted = S["PipelineRunAccepted"];
 export type IngestBatch = S["IngestBatch"];
 export type IngestBatchAccepted = S["IngestBatchAccepted"];
 export type UserList = S["UserList"];
+export type ActivityList = S["ActivityList"];
+export type ActivityKind = NonNullable<
+  NonNullable<operations["listActivity"]["parameters"]["query"]>["kind"]
+>;
 export type UserCreate = S["UserCreate"];
 export type UserUpdate = S["UserUpdate"];
 export type Health = S["Health"];

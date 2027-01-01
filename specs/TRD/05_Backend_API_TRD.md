@@ -454,6 +454,7 @@ the BR IDs shown here.
 | GET /admissions/{code}/comparison | user | admissions.py | admission_service.comparison | R processed_sessions, facility_reference_ranges | BR-14 | `/admissions` chart |
 | GET /facility/reference-ranges | user | admissions.py | admission_service.ranges | R facility_reference_ranges | BR-14 | `/admissions` chart band |
 | GET /users | admin | users.py | user_service.list | R users | BR-16 | `/admin` users |
+| GET /audit-logs | admin with passkey | activity.py | activity_service.list_activity | R audit_logs, users, api_keys | BR-16, SEC-105 | `/admin` activity record |
 | POST /users | admin | users.py | user_service.create | W users, audit_logs | BR-16 | `/admin` users |
 | PATCH /users/{id} | admin | users.py | user_service.update | W users, audit_logs | BR-16 | `/admin` users |
 

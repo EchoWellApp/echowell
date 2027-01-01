@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from backend.api import (
+    activity,
     admissions,
     alarms,
     analytics,
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admissions.router, prefix=API_PREFIX)
     app.include_router(users.router, prefix=API_PREFIX)
     app.include_router(participant_data.router, prefix=API_PREFIX)
+    app.include_router(activity.router, prefix=API_PREFIX)
     openapi.install(app)
     return app
 

@@ -145,6 +145,20 @@ paths:
         "200": {description: Check-ins flagged as another person, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/NonUserCheckinList"}}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
+  /audit-logs:
+    get:
+      tags: [users]
+      operationId: listActivity
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: kind, in: query, schema: {type: string, enum: [people, sign_in, export, deletion, refused, all], default: people}}
+        - {$ref: "#/components/parameters/Limit"}
+        - {$ref: "#/components/parameters/Offset"}
+      responses:
+        "200": {description: Activity record, headers: {X-Request-ID: {$ref: "#/components/headers/XRequestID"}}, content: {application/json: {schema: {$ref: "#/components/schemas/ActivityList"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
   /non-user-checkins/delete:
     post:
       tags: [residents]
@@ -780,6 +794,21 @@ components:
         timestamp_utc: {type: string, format: date-time}
         speaker_check: {type: string, enum: [other, uncertain]}
         speaker_score: {type: [number, "null"]}
+    ActivityEntry:
+      type: object
+      required: [id, occurred_at, actor_type, actor_name, action, subject, details]
+      properties:
+        id: {type: integer}
+        occurred_at: {type: string, format: date-time}
+        actor_type: {type: string, enum: [user, api_key, system]}
+        actor_name: {type: [string, "null"]}
+        action: {type: string}
+        subject: {type: [string, "null"]}
+        details: {type: object, additionalProperties: true}
+    ActivityList:
+      allOf:
+        - {$ref: "#/components/schemas/PageMeta"}
+        - {type: object, required: [items], properties: {items: {type: array, items: {$ref: "#/components/schemas/ActivityEntry"}}}}
     NonUserCheckinList:
       type: object
       required: [items]
