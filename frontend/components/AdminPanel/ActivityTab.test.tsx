@@ -117,7 +117,12 @@ describe("Activity record", () => {
   it("never hides an action it has no words for, and leaves out ids and empty values", () => {
     expect(activityAction("some.new")).toBe("some.new");
     expect(
-      activityDetails({ alert_id: "x", reason: null, filters: { epoch: null }, changed: ["role", "active"] }),
+      activityDetails({
+        alert_id: "x",
+        reason: null,
+        filters: { epoch: null },
+        changed: ["role", "active"],
+      }),
     ).toBe("changed: role, active");
   });
 });
