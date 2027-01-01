@@ -16,6 +16,16 @@ describe("/login", () => {
     expect(screen.getByText("Your session has ended. Please sign in again.")).toBeVisible();
   });
 
+  it("says why after 15 minutes without use (SEC-039)", async () => {
+    setLocation("/login", "reason=idle");
+    renderSignedIn(<LoginPage />, null);
+    expect(
+      await screen.findByText(
+        "You were signed out after 15 minutes without use. Please sign in again.",
+      ),
+    ).toBeVisible();
+  });
+
   it("sets the page title through Next metadata, not an effect (FE-032, E2E-01)", () => {
     expect(metadata.title).toBe("Sign in – EchoWell");
   });

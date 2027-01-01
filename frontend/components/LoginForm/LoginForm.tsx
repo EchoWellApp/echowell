@@ -10,7 +10,7 @@ import styles from "./LoginForm.module.css";
 
 export interface LoginFormProps {
   next: string | null;
-  reason: "expired" | null;
+  reason: "expired" | "idle" | null;
 }
 
 function messageFor(error: unknown): string {
@@ -155,9 +155,9 @@ export function LoginForm({ next, reason }: LoginFormProps) {
         {LOGIN.heading}
       </h1>
       <p className="muted">{LOGIN.intro}</p>
-      {reason === "expired" && !error && (
+      {reason && !error && (
         <p className={styles.notice} role="status">
-          {LOGIN.expired}
+          {LOGIN[reason]}
         </p>
       )}
       <form onSubmit={onSubmit} className={styles.form} noValidate>

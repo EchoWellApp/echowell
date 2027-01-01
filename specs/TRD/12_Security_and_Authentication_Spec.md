@@ -141,6 +141,7 @@ A dashboard user may add one or more passkeys (WebAuthn credentials). The device
 | SEC-036 | `POST /auth/logout` shall be audited; the frontend shall delete the token on logout and on any 401 response. | Must | contract §12 | Test |
 | SEC-037 | The frontend shall keep the token in memory and in `sessionStorage` only (cleared when the tab closes); it shall not use `localStorage` or cookies for the token. Because no cookies carry credentials, CSRF protection is not required. | Must | T-12 | Inspection |
 | SEC-038 | The frontend shall redirect to `/login` when a token is absent or expired and shall show the expiry time-out message "Your session has ended. Please sign in again." | Should | TRD 04 | Test |
+| SEC-039 | The frontend shall sign the user out after 15 minutes without use of the page (no mouse, keyboard, wheel or touch input; time asleep counts), send `POST /auth/logout`, clear the token and cached data, and show "You were signed out after 15 minutes without use. Please sign in again." | Must | T-12; HIPAA § 164.312(a)(2)(iii) (HF-04) | Test |
 
 ### 4.6 Authorisation (role matrix)
 
@@ -492,6 +493,7 @@ its own. Every action matches `^[a-z_]+(\.[a-z_]+){1,2}$`, which TRD 20 enforces
 | 0.13 | 27 Oct 2026 | Checkpoint 4: `ingest.batch.received` details add `pipeline_run_id`, the link from a batch to its pipeline run for `GET /ingest/batches/{id}` (open question to the reviewer: a nullable `ingest_batches.pipeline_run_id` column instead) | — |
 | 0.14 | 29 Oct 2026 | Checkpoint 4 review (GitHub PR #18 Q-1, Q-6; TRD 24 D-124, D-127): `ingest.batch.received` keeps `pipeline_run_id` for traceability while `ingest_batches.pipeline_run_id` (TRD 20 §4.13) holds the link the API reads; the SEC-012 bundled list keeps `password1234` as an "EchoWell addition" so the AC-SEC-05 example stays valid | — |
 | 0.15 | 4 Nov 2026 | Backend host Railway → Render (TRD 24 D-153) | — |
+| 0.20 | 1 Jan 2027 | SEC-039: automatic sign out after 15 minutes without use (HF-04) | — |
 | 0.16 | 7 Nov 2026 | Checkpoint 8 review (GitHub PR #31, Q-2; TRD 24 D-161): SEC-055 generator `openssl rand -base64 48` | — |
 | 0.18 | 20 Dec 2026 | In-app deletion for admins with the passkey step (SEC-203, D-195): three endpoints, one audit action | — |
 | 0.17 | 20 Dec 2026 | Passkeys as the second sign-in factor (§4.3a, SEC-200 to SEC-203; D-195); seven passkey endpoints in the role matrix; four audit actions | — |

@@ -98,6 +98,7 @@ export const LOGIN = {
   wrong: "Email or password is incorrect.",
   tooMany: "Too many sign-in attempts. Wait one minute and try again.",
   expired: "Your session has ended. Please sign in again.",
+  idle: "You were signed out after 15 minutes without use. Please sign in again.",
   accounts: "Accounts are created by the EchoWell admin.",
   network: "Could not reach EchoWell. Check your connection and try again.",
 } as const;
